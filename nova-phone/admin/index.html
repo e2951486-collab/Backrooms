@@ -306,7 +306,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
   this.key=await crypto.subtle.importKey("pkcs8",pk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   const k2=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(RL.DH.salt),iterations:RL.DH.it,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   this.dh=await crypto.subtle.importKey("pkcs8",await crypto.subtle.decrypt({name:"AES-GCM",iv:b(RL.DH.iv)},k2,b(RL.DH.ct)),{name:"ECDH",namedCurve:"P-256"},false,["deriveKey"]);
-  this.code=code;this.start();this.relay();this.publish("all",{hub:"open"}).catch(()=>{});return true}catch(e){return false}},
+  this.code=code;this.start();this.relay();setTimeout(()=>this.ensureChunks(),4000);this.publish("all",{hub:"open"}).catch(()=>{});return true}catch(e){return false}},
  tp(x){return RL.T+"-"+x},
  relay(){if(this.res&&this.res.readyState!==2)return;const seen=new Set(D.rlIds||[]);const es=this.res=new EventSource(RL.BASE+"/"+this.tp("reg")+"/sse?since=12h");
   es.onopen=()=>{this.relayOk=true};es.onerror=()=>{this.relayOk=false;if(es.readyState===2){this.res=null;setTimeout(()=>this.relay(),10000)}};
@@ -324,7 +324,9 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
   else if(m.k==="upd-done"){if(D.versions.some(v=>v.name===m.name)){dv.info.build=String(m.name);journal("update",num+" a installé « "+m.name+" »",num);this.cleanup()}}},
  async publish(to,ev,nid){if(!this.key)return false;const p=JSON.stringify({id:nid||rid(),ts:now(),to,ev});if(p.length>3600)return false;
   const sig=new Uint8Array(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},this.key,new TextEncoder().encode(p)));
-  const r=await fetch(RL.BASE+"/"+this.tp(to==="all"?"all":"p"+to),{method:"POST",body:JSON.stringify({p,sig:btoa(String.fromCharCode(...sig))})});return r.ok},
+  const body=JSON.stringify({p,sig:btoa(String.fromCharCode(...sig))});
+  for(let k=0;k<15;k++){let r=null;try{r=await fetch(RL.BASE+"/"+this.tp(to==="all"?"all":"p"+to),{method:"POST",body})}catch(e){}if(r&&r.ok)return true;
+   await new Promise(z=>setTimeout(z,r&&r.status===429?(+r.headers.get("Retry-After")||6)*1000:3000))}return false},
  start(){if(this.peer&&!this.peer.destroyed)return;this.state="connecting";
   const p=this.peer=new Peer(ID,Object.assign({debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}]}},window.NOVA_PEER_CFG||{}));
   p.on("open",()=>{this.state="online";this.err=""});
@@ -358,10 +360,19 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     const CH=60000,n=Math.ceil(html.length/CH);for(let i=0;i<n;i++){c.send({t:"upd-chunk",name:v.name,i,n,d:html.slice(i*CH,(i+1)*CH)});if(i%4===3)await new Promise(r=>setTimeout(r,30))}
     c.send({t:"upd-end",name:v.name,sha:v.sha});journal("update",num+" télécharge « "+v.name+" »",num);break}
    case"upd-done":if(dv&&D.versions.some(x=>x.name===d.name)){dv.info=dv.info||{};dv.info.build=String(d.name);journal("update",num+" a installé « "+d.name+" »",num);this.cleanup()}break}},
+ async pubChunks(v,html){const buf=new Uint8Array(await new Response(new Blob([html]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  let b64="";for(let i=0;i<buf.length;i+=32768)b64+=String.fromCharCode(...buf.subarray(i,i+32768));b64=btoa(b64);
+  const T=this.tp("u"+v.sha.slice(0,10)+Math.random().toString(36).slice(2,6)),CH=3950,n=Math.ceil(b64.length/CH);
+  for(let i=0;i<n;i++){this.upProg=(i+1)+"/"+n;for(let k=0;k<10;k++){let r;try{r=await fetch(RL.BASE+"/"+T,{method:"POST",body:JSON.stringify({i,n,d:b64.slice(i*CH,(i+1)*CH)})})}catch(e){r=null}
+    if(r&&r.ok)break;const w=r&&r.status===429?(+r.headers.get("Retry-After")||6)*1000:2500;await new Promise(z=>setTimeout(z,w));if(k===9)throw new Error("relais saturé")}
+   await new Promise(z=>setTimeout(z,i<35?250:5500))}   // on garde de la marge pour que les téléphones puissent télécharger
+  this.upProg="";v.ch={t:T,n};v.chAt=now();save();return v.ch},
  async upload(html){const r=await fetch(RL.BASE+"/"+this.tp("upd"),{method:"PUT",headers:{"Filename":"nova-update.txt"},body:new Blob([html],{type:"text/plain"})});const jj=await r.json();if(!jj.attachment||!jj.attachment.url)throw new Error("relais");return jj.attachment.url},
  async reupload(name){const v=D.versions.find(x=>x.name===name);if(!v||(this._reup&&Date.now()-this._reup<60000&&v.url))return;this._reup=Date.now();const html=await FS.get("v:"+v.name);if(!html)return;
-  try{v.url=await this.upload(html);save();this.publish("all",{admin:{type:"update",name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url,sha:v.sha}}).catch(()=>{});journal("update","Fichier de « "+v.name+" » renvoyé sur le relais")}catch(e){}},
- latest(){const v=D.versions[D.versions.length-1];return v?{name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha}:null},
+  try{v.url=await this.upload(html)}catch(e){}try{await this.pubChunks(v,html)}catch(e){}save();this.publish("all",{admin:{type:"update",name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch||null}}).catch(()=>{});journal("update","Fichier de « "+v.name+" » renvoyé sur le relais")},
+ latest(){const v=D.versions[D.versions.length-1];return v?{name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch||null}:null},
+ async ensureChunks(force){const v=D.versions[D.versions.length-1];if(!v||this._chBusy)return;if(!force&&v.ch&&now()-(v.chAt||0)<11*3600)return;this._chBusy=1;
+  try{const html=await FS.get("v:"+v.name);if(html){await this.pubChunks(v,html);this.publish("all",{admin:{type:"update",name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch}}).catch(()=>{});journal("update","Fichier de « "+v.name+" » remis sur le relais")}}catch(e){}this._chBusy=0},
  cleanup(){const L=this.latest();if(!L)return;const used=new Set(Object.values(D.devices).map(d=>(d.info||{}).build));
   D.versions.filter(v=>v.name!==L.name&&!used.has(v.name)).forEach(v=>{FS.del("v:"+v.name).catch(()=>{});journal("update","Ancienne version « "+v.name+" » supprimée (plus aucun téléphone ne l'utilise)")});
   D.versions=D.versions.filter(v=>v.name===L.name||used.has(v.name));save()},
@@ -382,7 +393,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     const known=new Set(D.versions.map(v=>v.name)),vs=[];
     [...new Set(devs.map(x=>x.build).filter(b=>b&&!known.has(b)))].forEach(b=>vs.push({name:b,kind:"facultative",notes:"",ts:0,phones:devs.filter(x=>x.build===b).map(x=>x.num)}));
     D.versions.forEach(v=>vs.push({name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,phones:devs.filter(x=>x.build===v.name).map(x=>x.num)}));
-    return[200,{devices:devs,stats:D.stats,log:D.log.slice(-150).reverse(),versions:vs,latest:this.latest(),bigmsgs:D.bigmsgs.slice(-60).reverse(),support:sup,hub:{state:this.state,err:this.err,relay:!!this.relayOk},server:{ip:"GitHub Pages",port:"",time:now()}}]}
+    return[200,{devices:devs,stats:D.stats,log:D.log.slice(-150).reverse(),versions:vs,latest:this.latest(),bigmsgs:D.bigmsgs.slice(-60).reverse(),support:sup,hub:{state:this.state,err:this.err,relay:!!this.relayOk,up:this.upProg||""},server:{ip:"GitHub Pages",port:"",time:now()}}]}
    case"/api/admin/notify":{const nums=this.targets(j.to);const ev={admin:{type:"notify",title:String(j.title||"").slice(0,120),text:String(j.text||"").slice(0,600),app:String(j.app||"settings").slice(0,30)}};
     const n=this.diffuse(nums,ev,true,j.to==="all");journal("admin","Notification « "+ev.admin.title+" » → "+nums.length+" téléphone(s)");return[200,{ok:true,targets:nums.length,delivered:n}]}
    case"/api/admin/alert":{const nums=this.targets(j.to);const a={type:"alert",kind:String(j.kind||"test").slice(0,20),level:String(j.level||"extreme").slice(0,20),title:String(j.title||"").slice(0,120),text:String(j.text||"").slice(0,800),zone:String(j.zone||"").slice(0,120),countdown:+j.countdown||0,id:rid(),ts:now()};
@@ -407,8 +418,8 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     if(D.versions.some(v=>v.name===nom)||Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Cette version existe déjà"}];
     const html=await f.text();if(!/<html/i.test(html.slice(0,5000)))return[400,{reason:"Ce fichier n'est pas une page HTML"}];if(!/NovaUpd|novaphone-os/.test(html))return[400,{reason:"Ce fichier n'est pas un téléphone Nova compatible avec les mises à jour"}];
     await FS.put("v:"+nom,html);const v={name:nom,kind,notes,ts:now(),sha:await sha(html),size:html.length};
-    try{v.url=await this.upload(html)}catch(e){}
-    D.versions.push(v);save();const ev={admin:{type:"update",name:v.name,kind,notes,ts:v.ts,url:v.url||"",sha:v.sha}};this.diffuse(Object.keys(D.devices),ev,true,true);
+    try{v.url=await this.upload(html)}catch(e){}try{await this.pubChunks(v,html)}catch(e){}
+    D.versions.push(v);save();const ev={admin:{type:"update",name:v.name,kind,notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch||null}};this.diffuse(Object.keys(D.devices),ev,true,true);
     journal("update","Mise à jour « "+nom+" » publiée ("+kind+")");return[200,{ok:true,version:{name:v.name,kind,notes,ts:v.ts}}]}
    case"/api/admin/version/delete":{const nom=String(j.name||""),L=this.latest();if(!D.versions.some(v=>v.name===nom))return[404,{reason:"Version introuvable"}];if(L&&L.name===nom&&D.versions.length===1&&Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Des téléphones utilisent encore cette version"}];
     if(Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Des téléphones utilisent encore cette version"}];
@@ -458,7 +469,7 @@ const LOGI={register:"🆕",online:"🟢",offline:"⚪",msg:"💬",call:"📞",a
 function logHTML(L,n){return L.slice(0,n).map(e=>`<div class="lg-i"><div class="e">${LOGI[e.type]||"•"}</div><div>${esc(e.text)}<small>${ago(e.t)}</small></div></div>`).join("")||'<div class="empty">Aucune activité</div>'}
 function netTxt(d){const n=d.net||{};return n.cut?"📵 Réseau coupé"+(n.until?" jusqu'à "+new Date(n.until).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):" (jusqu'à réactivation)")+(n.via?" · connecté au point d'accès « "+esc(n.via)+" »":""):n.via?"📶 Connecté au point d'accès « "+esc(n.via)+" »":"📶 Réseau normal"+(n.hs?" · point d'accès activé ("+(n.clients||0)+" appareil(s))":"")}
 function render(){const D=DATA.devices,on=D.filter(d=>d.online).length;
- $("#srv").textContent=DATA.hub?`Console Nova ${({online:"🟢 en ligne",connecting:"connexion…",offline:"⚠️ réseau direct indisponible",taken:"⚠️ déjà ouverte ailleurs"})[DATA.hub.state]||DATA.hub.state} · relais ${DATA.hub.relay?"🟢":"⏳"} · ${D.length} téléphone(s)`+(DATA.hub.err?" · "+DATA.hub.err:""):`Serveur https://${DATA.server.ip}:${DATA.server.port} · ${D.length} téléphone(s)`;$("#nDev").textContent=D.length;
+ $("#srv").textContent=DATA.hub?`Console Nova ${({online:"🟢 en ligne",connecting:"connexion…",offline:"⚠️ réseau direct indisponible",taken:"⚠️ déjà ouverte ailleurs"})[DATA.hub.state]||DATA.hub.state} · relais ${DATA.hub.relay?"🟢":"⏳"} · ${D.length} téléphone(s)`+(DATA.hub.up?" · envoi du fichier de mise à jour "+DATA.hub.up:"")+(DATA.hub.err?" · "+DATA.hub.err:""):`Serveur https://${DATA.server.ip}:${DATA.server.port} · ${D.length} téléphone(s)`;$("#nDev").textContent=D.length;
  $("#kpis").innerHTML=[["Téléphones installés",D.length,"📱",""],["En ligne",on,"🟢","g"],["Hors ligne",D.length-on,"⚪","r"],["Messages",DATA.stats.messages||0,"💬",""],["Appels",DATA.stats.calls||0,"📞",""]].map(([l,v,i,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b><span class="ic">${i}</span></div>`).join("");
  $("#dOnline").innerHTML=D.filter(d=>d.online).map(d=>`<button class="dev" data-n="${d.num}" style="margin-bottom:10px"><div class="dh">${avatar(d)}<div class="tx"><b>${esc(name(d))}</b><small class="num">${fmtNum(d.num)}</small></div><span class="tag">${esc(d.app||"—")}</span></div></button>`).join("")||'<div class="empty">Aucun téléphone connecté pour le moment.<br>Ouvrez Nova OS sur un téléphone du même Wi-Fi.</div>';
  $("#dLog").innerHTML=logHTML(DATA.log,8);$("#fLog").innerHTML=logHTML(DATA.log,400);
