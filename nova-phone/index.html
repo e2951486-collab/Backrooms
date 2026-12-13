@@ -3798,6 +3798,55 @@ APPS.galaxy={full:true,nohead:true,dark:true,render(body){
  menu();raf=requestAnimationFrame(loop);
  return{destroy(){cancelAnimationFrame(raf);ro.disconnect();clearInterval(kt);removeEventListener("keydown",kd);removeEventListener("keyup",kd);if(G&&st!=="over"){coins+=G.coins;save()}}}}};
 
+/* lancement : voir la fin du module V9 */
+
+</script>
+<script>
+"use strict";
+
+/* ==========================================================================
+   NOVA PHONE — V9 : console admin sans serveur (GitHub Pages)
+   Le téléphone se relie à la console « Nova Hub » (pair PeerJS « admin-hub »).
+   La console prouve son identité par une signature ECDSA (clé publique ci-dessous) :
+   un autre site ou une autre personne ne peut pas se faire passer pour l'admin.
+   ========================================================================== */
+const Hub={ID:NovaNet.PFX+"admin-hub",PUB:{"kty": "EC", "crv": "P-256", "x": "IO8rQK71Nnb3sekx_oDMe6BAc4gSqZG5HVdxyhVcn18", "y": "Hvegzcaw2xEih1qpHaXo07S4ojG8BBDLr5zlY639M-U"},c:null,ok:false,last:0,tries:0,next:0,key:null,
+ active(){return NovaNet.mode!=="server"&&NovaNet.state==="online"&&NovaNet.peer&&!NovaNet.peer.destroyed&&!!S.myNum&&!!(window.crypto&&crypto.subtle)&&!Power.off},
+ async pubKey(){return this.key||(this.key=await crypto.subtle.importKey("jwk",this.PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]))},
+ tick(){if(!this.active()){if(this.c&&!this.active()){try{this.c.close()}catch(e){}this.c=null;this.ok=false}return}
+  if(this.c&&this.c.open){if(this.ok&&Date.now()-this.last>20000)this.beat();return}
+  if(Date.now()<this.next)return;this.tries++;this.next=Date.now()+Math.min(60000,8000*this.tries);
+  let c;try{c=NovaNet.peer.connect(this.ID,{reliable:true})}catch(e){return}if(!c)return;
+  const n=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+  this.c=c;this.ok=false;
+  c.on("open",()=>{try{c.send({t:"auth?",n,num:S.myNum})}catch(e){}});
+  c.on("data",d=>{this.onData(c,d,n).catch(()=>{})});
+  c.on("close",()=>{if(this.c===c){this.c=null;this.ok=false;this.next=Date.now()+5000}});c.on("error",()=>{})},
+ async onData(c,d,n){if(!d||typeof d!=="object"||c!==this.c)return;
+  if(d.t==="auth"){const sig=Uint8Array.from(atob(String(d.sig||"")),ch=>ch.charCodeAt(0));
+   const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},await this.pubKey(),sig,new TextEncoder().encode("nova-hub:"+n+":"+S.myNum));
+   if(!ok){try{c.close()}catch(e){}this.c=null;return}
+   this.ok=true;this.tries=0;this.send({t:"hi",info:NovaSrv.info()});this.last=Date.now();BigMsg.flush();this.flushSupport();return}
+  if(!this.ok)return;
+  if(d.t==="ev"&&d.ev){const ev=d.ev;if(ev.admin)return AdminRx.handle(ev.admin);if(ev.from==="support")return NovaSrv.onEvent(ev);return}
+  if(d.t==="ok"&&d.rid)Msg.update&&this.markSupport(d.rid,"delivered")},
+ send(o){if(this.c&&this.c.open&&this.ok){try{this.c.send(o);return true}catch(e){}}return false},
+ beat(){this.last=Date.now();this.send({t:"st",info:NovaSrv.info()})},
+ markSupport(rid,st){const T=Msg.threads();const m=((T.support||{}).msgs||[]).find(x=>x.rid===rid);if(m&&m.st!=="read"){m.st=st;Msg.save(T);Msg.refresh("support")}},
+ flushSupport(){const T=Msg.threads();((T.support||{}).msgs||[]).filter(m=>m.me&&(m.st==="fail"||m.st==="sent")).forEach(m=>{if(this.send({t:"support-send",text:m.t,rid:m.rid}))m.st="sent"});Msg.save(T);Msg.refresh("support")}};
+setInterval(()=>{try{Hub.tick()}catch(e){}},2500);
+
+/* le support, les appels et les accusés passent par la console quand il n'y a pas de serveur */
+const _supSendV9=Support.send.bind(Support);
+Support.send=function(p){if(NovaNet.mode==="server")return _supSendV9(p);if(!p.t)return toast("Le support Nova accepte uniquement les messages texte");
+ const rid=(S.myNum||"x")+"-"+Date.now().toString(36);Msg.add("support",true,p.t,{rid});Msg.refresh("support");if(SND.ensure()&&S.ring==="sound")SND.tone(880,SND.now(),.08,"sine",.1);
+ if(!Hub.send({t:"support-send",text:p.t,rid}))setTimeout(()=>{Hub.markSupport(rid,"fail");toast("Support injoignable : la console Nova n'est pas ouverte")},300)};
+const _supReadV9=Support.read.bind(Support);Support.read=function(){if(NovaNet.mode==="server")return _supReadV9();Hub.send({t:"support-read"})};
+const _typV9=NovaMsg.typing.bind(NovaMsg);NovaMsg.typing=function(cid){if(String(cid)==="support"&&NovaNet.mode!=="server"){if(Date.now()-(this.lastTyping||0)<2500)return;this.lastTyping=Date.now();Hub.send({t:"support-typing"});return}return _typV9(cid)};
+const _sendV9=NovaNet.send;NovaNet.send=function(num,obj){if(num==="support"&&this.mode!=="server")return Hub.send({t:"rtc",p:obj})?Promise.resolve(true):Promise.reject(new Error("offline"));return _sendV9.call(this,num,obj)};
+const _flushV9=BigMsg.flush.bind(BigMsg);BigMsg.flush=function(){if(NovaNet.mode==="server")return _flushV9();if(!S.myNum)return;const L=store.get("bigacks",[]);const left=L.filter(id=>!Hub.send({t:"ack-big",id}));store.set("bigacks",left)};
+const _beatV9=NovaSrv.beat.bind(NovaSrv);NovaSrv.beat=function(){if(NovaNet.mode!=="server")return Hub.beat();return _beatV9()};
+
 renderHome();renderStatus();N.render();
 Power.boot({first:true});
 
