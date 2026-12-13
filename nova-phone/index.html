@@ -3,7 +3,7 @@
 <head>
 <script>
 /* Nova OS : si la console a installé une version plus récente, on démarre dessus */
-window.NOVA_FILE={name:"Nova 1.4",ts:1797171492087};
+window.NOVA_FILE={name:"Nova 1.4",ts:1797172414408};
 (function(){try{if(window.NOVA_BUILD)return;var m=JSON.parse(localStorage.getItem("nova.osUpd")||"null"),h=localStorage.getItem("nova.osHtml"),k=+(localStorage.getItem("nova.osTry")||0);
  if(location.hash==="#reset-os"||!m||!m.ts||m.ts<=window.NOVA_FILE.ts||!h||h.indexOf("<head>")<0||k>=3){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
  localStorage.setItem("nova.osTry",k+1);
@@ -4090,7 +4090,7 @@ Hub.onData=async function(c,d,n){if(this.ok&&c===this.c&&d&&typeof d==="object")
   if(d.t==="latest"){NovaUpd.set(d.v||null);return}
   if(d.t==="upd-chunk"||d.t==="upd-end"||d.t==="upd-err")return HubUpd.chunk(d)}
  const r=await _hubDataV10(c,d,n);if(d&&d.t==="auth"&&this.ok)this.send({t:"upd-info"});return r};
-const isHub=()=>NovaNet.mode!=="server"&&typeof Hub!=="undefined"&&Hub.ok;
+const isHub=()=>NovaNet.mode!=="server"&&typeof Hub!=="undefined"&&(Hub.ok||(typeof Relay!=="undefined"&&Relay.on()));
 const _needV10=NovaUpd.needed.bind(NovaUpd);
 NovaUpd.needed=function(){if(NovaNet.mode==="server")return _needV10();return!!(isHub()&&this.latest&&this.latest.name&&window.NOVA_BUILD&&this.latest.name!==window.NOVA_BUILD)};
 const _fetchV10=NovaUpd.fetch.bind(NovaUpd);
@@ -4113,6 +4113,69 @@ SysUpdate.render=function(body){if(!isHub())return _renV10.call(this,body);this.
  const draw=msg=>{if(!body.isConnected)return;const need=NovaUpd.needed();body.innerHTML=`<div class="card" style="text-align:center;padding:24px 16px"><div style="font-size:48px">${need?"⬇️":"✅"}</div><div class="lbl" style="font-weight:700;margin-top:8px">${esc(window.NOVA_BUILD||"Nova OS")}</div><div class="sub">${need?"Nouvelle version : "+esc(NovaUpd.latest.name):"Votre logiciel est à jour"}</div>${msg?`<div class="sub" style="margin-top:6px">${esc(msg)}</div>`:""}<button class="btn pri block tap" id="u9">${need?"Voir la mise à jour":"Rechercher les mises à jour"}</button></div><div class="sub" style="text-align:center">Les mises à jour sont publiées par l'administrateur depuis la console Nova.</div>`;
   $("#u9",body).onclick=async()=>{if(NovaUpd.needed()){App.close();NovaUpd.snooze=0;setTimeout(()=>NovaUpd.check(),400);return}$("#u9",body).textContent="Recherche…";await NovaUpd.fetch(true);if(NovaUpd.needed()){App.close();setTimeout(()=>NovaUpd.check(),400)}else draw("Aucune nouvelle version")}};draw()};
 const _lifeSysV10=Life.sys;Life.sys=function(){if(isHub())return this.msg();return _lifeSysV10.call(this)};
+
+/* lancement : voir la fin du module V11 */
+
+</script>
+<script>
+"use strict";
+
+/* ==========================================================================
+   NOVA PHONE — V11 : relais ntfy.sh (sans clé, sans compte)
+   - le téléphone s'annonce à la console (message chiffré pour la console seule)
+   - les messages de la console (alertes, notifications, messages, mises à jour…)
+     sont gardés 12 h par le relais : un téléphone hors ligne les reçoit à son retour,
+     même si la console est fermée. Tout est signé par la console (vérifié ici).
+   ========================================================================== */
+const B64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),UB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),TE=s=>new TextEncoder().encode(s);
+const Relay={BASE:window.NOVA_NTFY||"https://ntfy.sh",T:"novaph-610a334f3668c6de",DH:{"kty": "EC", "crv": "P-256", "x": "aYOp3kFoDUPQWwG4o25HIg3jZIq1kJF8nNd9bb4jYNY", "y": "6n7Ntb28_nizvIlBfjtpX-fhv2Q2FvBXHEFEWKmTm74"},es:null,esNum:"",ids:store.get("rlIds",[]),nids:store.get("rlNids",[]),since:store.get("rlSince",0),lastAnn:0,
+ on(){return NovaNet.mode!=="server"&&!!S.myNum&&!!(window.crypto&&crypto.subtle)&&typeof EventSource!=="undefined"},
+ tp(x){return this.T+"-"+x},
+ start(){if(!this.on()||Power.off)return;if(this.es&&this.es.readyState!==2&&this.esNum===S.myNum)return;if(this.es)try{this.es.close()}catch(e){}
+  this.esNum=S.myNum;const since=this.since?String(Math.max(0,Math.floor(this.since)-5)):"12h";
+  const es=this.es=new EventSource(`${this.BASE}/${this.tp("all")},${this.tp("p"+S.myNum)}/sse?since=${since}`);
+  es.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(_){return}if(d.event==="message")this.recv(d).catch(()=>{})};
+  es.onerror=()=>{if(es.readyState===2&&this.es===es){this.es=null;setTimeout(()=>this.start(),15000)}}},
+ seenId(id){if(this.ids.includes(id))return true;this.ids.push(id);if(this.ids.length>300)this.ids=this.ids.slice(-300);store.set("rlIds",this.ids);return false},
+ seenNid(n){if(!n)return false;if(this.nids.includes(n))return true;this.nids.push(n);if(this.nids.length>300)this.nids=this.nids.slice(-300);store.set("rlNids",this.nids);return false},
+ async recv(d){if(this.seenId(d.id))return;if(d.time>this.since){this.since=d.time;store.set("rlSince",d.time)}let o;try{o=JSON.parse(d.message)}catch(e){return}if(!o||typeof o.p!=="string"||!o.sig)return;
+  const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},await Hub.pubKey(),UB64(o.sig),TE(o.p));if(!ok)return;
+  const p=JSON.parse(o.p);if(p.to!=="all"&&p.to!==S.myNum)return;const age=Date.now()/1000-p.ts;if(age>13*3600)return;
+  if(p.ev&&p.ev.hub==="open"){if(age<300&&(!Hub.ok||p.ts*1000>(Hub.authAt||0))){if(Hub.c){try{Hub.c.close()}catch(e){}Hub.c=null;Hub.ok=false}Hub.next=0;Hub.tries=0;try{Hub.tick()}catch(e){}}return}
+  this.dispatch(p.ev,p.id)},
+ dispatch(ev,nid){if(!ev||this.seenNid(nid))return;if(ev.admin)AdminRx.handle(ev.admin)},
+ async toAdmin(o){if(!this.on())return false;o.num=S.myNum;o.ts=Date.now()/1000;
+  const eph=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]);const pub=await crypto.subtle.importKey("jwk",this.DH,{name:"ECDH",namedCurve:"P-256"},false,[]);
+  const k=await crypto.subtle.deriveKey({name:"ECDH",public:pub},eph.privateKey,{name:"AES-GCM",length:256},false,["encrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,TE(JSON.stringify(o)));const e=await crypto.subtle.exportKey("raw",eph.publicKey);
+  const r=await fetch(this.BASE+"/"+this.tp("reg"),{method:"POST",body:JSON.stringify({v:1,e:B64(e),iv:B64(iv),c:B64(ct)})});return r.ok},
+ announce(force){if(!this.on()||Power.off)return;if(!force&&Date.now()-this.lastAnn<9*60000)return;this.lastAnn=Date.now();const i=NovaSrv.info();i.ua=String(i.ua||"").slice(0,90);this.toAdmin({k:"hi",info:i}).catch(()=>{this.lastAnn=0})}};
+setInterval(()=>{try{Relay.start();Relay.announce()}catch(e){}},5000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){try{Relay.start();Relay.announce()}catch(e){}}});
+/* liaison directe avec la console : mêmes identifiants anti-doublon que le relais */
+const _hubDataV11=Hub.onData;
+setInterval(()=>{if(Hub.c&&Hub.ok&&Date.now()-(Hub.lastRx||0)>50000){try{Hub.c.close()}catch(e){}Hub.c=null;Hub.ok=false;Hub.next=0}},5000);
+Hub.onData=async function(c,d,n){if(c===this.c)this.lastRx=Date.now();if(d&&d.t==="auth")this.authAt=Date.now();if(d&&d.t==="pong")return;if(this.ok&&c===this.c&&d&&d.t==="ev"&&d.nid){if(Relay.seenNid(d.nid))return;return _hubDataV11.call(this,c,Object.assign({},d,{nid:undefined}),n)}return _hubDataV11.call(this,c,d,n)};
+/* quand la console n'est pas ouverte, on passe par le relais */
+const _supSendV11=Support.send;
+Support.send=function(p){if(NovaNet.mode==="server"||Hub.ok)return _supSendV11.call(this,p);if(!p.t)return toast("Le support Nova accepte uniquement les messages texte");
+ const rid=(S.myNum||"x")+"-"+Date.now().toString(36);Msg.add("support",true,p.t,{rid});Msg.refresh("support");if(SND.ensure()&&S.ring==="sound")SND.tone(880,SND.now(),.08,"sine",.1);
+ Relay.toAdmin({k:"support-send",text:p.t,rid}).then(ok=>Hub.markSupport(rid,ok?"delivered":"fail")).catch(()=>Hub.markSupport(rid,"fail"))};
+const _flushV11=BigMsg.flush;
+BigMsg.flush=function(){if(NovaNet.mode==="server")return _flushV11.call(this);if(!S.myNum)return;const L=store.get("bigacks",[]);if(!L.length)return;
+ const left=L.filter(id=>!Hub.send({t:"ack-big",id}));store.set("bigacks",left);left.forEach(id=>Relay.toAdmin({k:"ack-big",id}).then(ok=>{if(ok)store.set("bigacks",store.get("bigacks",[]).filter(x=>x!==id))}).catch(()=>{}))};
+/* mises à jour : téléchargement direct depuis le relais (la console peut être fermée) */
+const _dlV11=HubUpd.download.bind(HubUpd);
+HubUpd.download=async function(name,onp){const v=NovaUpd.latest;
+ if(v&&v.name===name&&v.url){try{const r=await fetch(v.url);if(!r.ok)throw new Error("relais "+r.status);const tot=+r.headers.get("Content-Length")||0,rd=r.body&&r.body.getReader?r.body.getReader():null;let html;
+   if(rd&&tot){const parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got/tot)}html=new TextDecoder().decode(await new Blob(parts).arrayBuffer())}else html=await r.text();
+   const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",TE(html))),b=>b.toString(16).padStart(2,"0")).join("");if(v.sha&&h!==v.sha)throw new Error("fichier abîmé");return html}
+  catch(e){if(!Hub.ok)throw new Error(e.message==="fichier abîmé"?e.message:"fichier expiré, ouvrez la console")}}
+ return _dlV11(name,onp)};
+const _isHubV11=isHub;
+NovaUpd.needed=function(){if(NovaNet.mode==="server")return _needV10();return!!(Relay.on()&&this.latest&&this.latest.name&&window.NOVA_BUILD&&this.latest.name!==window.NOVA_BUILD)};
+const _sendHubV11=Hub.send.bind(Hub);
+Hub.send=function(o){const r=_sendHubV11(o);if(!r&&o&&o.t==="upd-done")Relay.toAdmin({k:"upd-done",name:o.name}).catch(()=>{});return r};
 
 renderHome();renderStatus();N.render();
 Power.boot({first:true});
