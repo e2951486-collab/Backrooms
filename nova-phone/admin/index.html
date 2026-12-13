@@ -320,6 +320,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
   if(!dv)return;
   if(m.k==="ack-big"){const x=D.bigmsgs.find(y=>y.id===m.id);if(x&&!(x.read||{})[num]){(x.read=x.read||{})[num]=t;journal("bigmsg",num+" a lu « "+x.title+" »",num)}}
   else if(m.k==="support-send"){const f=D.support[num]=D.support[num]||[];const id=String(m.rid||rid()),text=String(m.text||"").slice(0,2000);if(text&&!f.some(x=>x.id===id)){f.push({id,from:"phone",text,ts:t,read:false});this.emit({support:{type:"msg",num,id,from:"phone",text,ts:t}})}}
+  else if(m.k==="upd-need"){if(now()-t<600)this.reupload(String(m.name))}
   else if(m.k==="upd-done"){if(D.versions.some(v=>v.name===m.name)){dv.info.build=String(m.name);journal("update",num+" a installé « "+m.name+" »",num);this.cleanup()}}},
  async publish(to,ev,nid){if(!this.key)return false;const p=JSON.stringify({id:nid||rid(),ts:now(),to,ev});if(p.length>3600)return false;
   const sig=new Uint8Array(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},this.key,new TextEncoder().encode(p)));
@@ -357,6 +358,9 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     const CH=60000,n=Math.ceil(html.length/CH);for(let i=0;i<n;i++){c.send({t:"upd-chunk",name:v.name,i,n,d:html.slice(i*CH,(i+1)*CH)});if(i%4===3)await new Promise(r=>setTimeout(r,30))}
     c.send({t:"upd-end",name:v.name,sha:v.sha});journal("update",num+" télécharge « "+v.name+" »",num);break}
    case"upd-done":if(dv&&D.versions.some(x=>x.name===d.name)){dv.info=dv.info||{};dv.info.build=String(d.name);journal("update",num+" a installé « "+d.name+" »",num);this.cleanup()}break}},
+ async upload(html){const r=await fetch(RL.BASE+"/"+this.tp("upd"),{method:"PUT",headers:{"Filename":"nova-update.txt"},body:new Blob([html],{type:"text/plain"})});const jj=await r.json();if(!jj.attachment||!jj.attachment.url)throw new Error("relais");return jj.attachment.url},
+ async reupload(name){const v=D.versions.find(x=>x.name===name);if(!v||(this._reup&&Date.now()-this._reup<60000&&v.url))return;this._reup=Date.now();const html=await FS.get("v:"+v.name);if(!html)return;
+  try{v.url=await this.upload(html);save();this.publish("all",{admin:{type:"update",name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url,sha:v.sha}}).catch(()=>{});journal("update","Fichier de « "+v.name+" » renvoyé sur le relais")}catch(e){}},
  latest(){const v=D.versions[D.versions.length-1];return v?{name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha}:null},
  cleanup(){const L=this.latest();if(!L)return;const used=new Set(Object.values(D.devices).map(d=>(d.info||{}).build));
   D.versions.filter(v=>v.name!==L.name&&!used.has(v.name)).forEach(v=>{FS.del("v:"+v.name).catch(()=>{});journal("update","Ancienne version « "+v.name+" » supprimée (plus aucun téléphone ne l'utilise)")});
@@ -403,7 +407,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     if(D.versions.some(v=>v.name===nom)||Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Cette version existe déjà"}];
     const html=await f.text();if(!/<html/i.test(html.slice(0,5000)))return[400,{reason:"Ce fichier n'est pas une page HTML"}];if(!/NovaUpd|novaphone-os/.test(html))return[400,{reason:"Ce fichier n'est pas un téléphone Nova compatible avec les mises à jour"}];
     await FS.put("v:"+nom,html);const v={name:nom,kind,notes,ts:now(),sha:await sha(html),size:html.length};
-    try{const r=await fetch(RL.BASE+"/"+this.tp("upd"),{method:"PUT",headers:{"Filename":"nova-update.html"},body:new Blob([html],{type:"text/html"})});const jj=await r.json();if(jj.attachment&&jj.attachment.url)v.url=jj.attachment.url}catch(e){}
+    try{v.url=await this.upload(html)}catch(e){}
     D.versions.push(v);save();const ev={admin:{type:"update",name:v.name,kind,notes,ts:v.ts,url:v.url||"",sha:v.sha}};this.diffuse(Object.keys(D.devices),ev,true,true);
     journal("update","Mise à jour « "+nom+" » publiée ("+kind+")");return[200,{ok:true,version:{name:v.name,kind,notes,ts:v.ts}}]}
    case"/api/admin/version/delete":{const nom=String(j.name||""),L=this.latest();if(!D.versions.some(v=>v.name===nom))return[404,{reason:"Version introuvable"}];if(L&&L.name===nom&&D.versions.length===1&&Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Des téléphones utilisent encore cette version"}];

@@ -3,7 +3,7 @@
 <head>
 <script>
 /* Nova OS : si la console a installé une version plus récente, on démarre dessus */
-window.NOVA_FILE={name:"Nova 1.4",ts:1797172414408};
+window.NOVA_FILE={name:"Nova 1.5",ts:1797175836317};
 (function(){try{if(window.NOVA_BUILD)return;var m=JSON.parse(localStorage.getItem("nova.osUpd")||"null"),h=localStorage.getItem("nova.osHtml"),k=+(localStorage.getItem("nova.osTry")||0);
  if(location.hash==="#reset-os"||!m||!m.ts||m.ts<=window.NOVA_FILE.ts||!h||h.indexOf("<head>")<0||k>=3){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
  localStorage.setItem("nova.osTry",k+1);
@@ -1108,6 +1108,17 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .nt-pads{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 14px;pointer-events:none;opacity:.55;font-weight:900}
 .nt-pads span{background:rgba(0,0,0,.35);border-radius:14px;padding:8px 14px;font-size:14px}
 
+
+/* ================= V12 : RÉSEAU / POINT D'ACCÈS ================= */
+.nosig{width:17px;height:17px}
+.net-st{display:flex;align-items:center;gap:14px}.net-st .net-ic{font-size:30px}.net-st.no .lbl{color:#ff6b6b}
+.sect-t{font-size:12.5px;font-weight:700;opacity:.65;margin:16px 6px 6px;text-transform:uppercase;letter-spacing:.6px}
+.hs-li{display:flex;align-items:center;gap:12px;cursor:pointer}.hs-w{font-size:22px;width:30px;text-align:center}
+.hs-pw{gap:8px;margin-top:10px}.hs-pw input{flex:1}
+.hs-l{display:block;font-size:12.5px;opacity:.7;margin:12px 2px 4px}
+#netui input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.3));background:var(--card2,rgba(127,127,127,.1));color:inherit;font:inherit}
+#netui .hs-pw input{width:auto}
+
 </style>
 </head>
 <body>
@@ -1387,7 +1398,7 @@ function renderStatus(){
  if(S.ring==="mute")r.push(`<svg viewBox="0 0 24 24">${P.mute}</svg>`);else if(S.ring==="vibrate")r.push(`<svg viewBox="0 0 24 24">${P.vibr}</svg>`);
  if(S.bt&&!S.airplane)r.push(`<svg viewBox="0 0 24 24">${P.bt}</svg>`);
  if(S.airplane)r.push(`<svg viewBox="0 0 24 24">${P.plane}</svg>`);
- else{if(S.hotspot)r.push(`<svg viewBox="0 0 24 24"><path d="M12 11a2 2 0 0 0-1 3.7V22h2v-7.3A2 2 0 0 0 12 11Zm0-4a6 6 0 0 0-4.2 10.3l1.4-1.4a4 4 0 1 1 5.6 0l1.4 1.4A6 6 0 0 0 12 7Zm0-4a10 10 0 0 0-7.1 17.1l1.4-1.4a8 8 0 1 1 11.4 0l1.4 1.4A10 10 0 0 0 12 3Z"/></svg>`);if(S.wifi)r.push(wifiSVG());r.push(`<b class="nt">${!S.wifi&&S.mdata?NET.type:""}</b>`+sigSVG())}
+ else{if(S.hotspot)r.push(`<svg viewBox="0 0 24 24"><path d="M12 11a2 2 0 0 0-1 3.7V22h2v-7.3A2 2 0 0 0 12 11Zm0-4a6 6 0 0 0-4.2 10.3l1.4-1.4a4 4 0 1 1 5.6 0l1.4 1.4A6 6 0 0 0 12 7Zm0-4a10 10 0 0 0-7.1 17.1l1.4-1.4a8 8 0 1 1 11.4 0l1.4 1.4A10 10 0 0 0 12 3Z"/></svg>`);if(typeof NetUI!=="undefined"?NetUI.wifiOn():S.wifi)r.push(wifiSVG());r.push(typeof NetUI!=="undefined"?NetUI.sig():`<b class="nt">${!S.wifi&&S.mdata?NET.type:""}</b>`+sigSVG())}
  r.push(`<div class="batt"><span id="battPct">${batt.pct}%</span><div class="batt-body"><div class="batt-fill ${batt.pct<=15?"low":""} ${batt.chg?"chg":""}" style="width:${Math.max(6,batt.pct)}%"></div></div></div>`);
  $("#sbR").innerHTML=r.join("");
  const apps=[...new Set(N.list.filter(n=>!n.read).map(n=>n.app))].slice(0,3);
@@ -1714,7 +1725,7 @@ const Call={active:false,timer:null,start:0,state:"",
  st(t){const e=$("#csSt");if(e)e.textContent=t},
  alive(tok){return this.active&&this.tok===tok},
  wait(ms){return new Promise(r=>setTimeout(r,ms))},
- out(name,num){if(this.active)return;if(S.airplane)return toast("Désactivez le mode avion pour appeler");SND.ensure();
+ out(name,num){if(this.active)return;if(S.airplane)return toast("Désactivez le mode avion pour appeler");if(typeof NetUI!=="undefined"&&!NetUI.has())return toast("Aucun réseau : impossible d'appeler");SND.ensure();
   const digits=String(num).replace(/\D/g,"");const mine=digits==="888"||name==="Messagerie";
   this.active=true;this.c={name:mine?"Messagerie":name,num:mine?"888":num};this.dir="out";this.start=0;const tok=this.tok=Date.now();
   this.screen(this.c,"Appel en cours…");
@@ -1791,7 +1802,7 @@ const Music={tracks:[
 /* =================== NOVA STORE : téléchargements =================== */
 const Store={dls:{},fresh:null,
  downloading(){return Object.keys(this.dls).length>0},
- install(id){if(isInstalled(id)||this.dls[id])return;if(S.airplane||(!S.wifi))return dialog("Pas de connexion","Activez le Wi-Fi (simulé) pour télécharger des applications.",[{l:"OK"}]);
+ install(id){if(isInstalled(id)||this.dls[id])return;if(typeof NetUI!=="undefined"?!NetUI.has():(S.airplane||(!S.wifi)))return dialog("Pas de connexion","Activez le Wi-Fi (simulé) pour télécharger des applications.",[{l:"OK"}]);
   const a=STORE_APPS[id];const dl={p:0,phase:"dl"};this.dls[id]=dl;
   dl.n=N.push({app:"store",title:"Téléchargement de "+a.name,text:"0 % · "+a.size+" Mo",ongoing:true,progress:0});
   const speed=8/(a.size+1.5);
@@ -2043,7 +2054,7 @@ APPS.settings={render(body,ctx,arg){let page="main",devTaps=0;
     card(item(P.moon,"#16a085","Affichage","Mode sombre, luminosité, plein écran",()=>go("disp")),item('<path d="M4 4h16v16H4z"/>',"#f39c12","Fond d'écran","Choisir un fond d'écran",()=>go("wall")),item(P.lock,"#27ae60","Écran de verrouillage","Code PIN",()=>go("lock"))),
     card(item(P.kp,"#3e91ff","Applications",`${Object.keys(BUILTIN).length+S.installed.length} applications`,()=>go("apps")),item(P.saver,"#2ecc71","Batterie",`${batt.pct} %${batt.chg?" · en charge":""}`,()=>go("batt")),item(P.dl,"#7f8c8d","Stockage","Espace utilisé",()=>go("stor"))),
     card(item(P.kp,"#8d5cff","Fonctions avancées","Clavier, activité, appels surprises",()=>go("adv")),item(P.dnd,"#e0352b","Numéros bloqués",(S.blocked||[]).length+" numéro(s) bloqué(s)",()=>go("block")),item(P.phone,"#e67e22","Simulations","Appel entrant, notification test",()=>go("sim")),...(S.dev?[item('<path d="M8 7 3 12l5 5 1.4-1.4L5.8 12l3.6-3.6L8 7Zm8 0-1.4 1.4 3.6 3.6-3.6 3.6L16 17l5-5-5-5Z"/>',"#34495e","Options de développement","",()=>go("dev"))]:[]),item(P.dl,"#3e91ff","Mise à jour logicielle",SysUpdate.sub(),()=>go("upd")),item(P.info,"#95a5a6","À propos du téléphone","Nova S1 · Nova OS "+S.osVer,()=>go("about"))))}
-  else if(page==="conn"){body.append(card(tog("Wi-Fi",S.ssid?"Connecté à « "+esc(S.ssid)+" »":"Réseau simulé","wifi"),tog("Bluetooth","Visible par les appareils proches (simulé)","bt"),tog("Mode avion","Coupe Wi-Fi, Bluetooth et réseau mobile","airplane")));body.insertAdjacentHTML("beforeend",`<div class="card"><div class="kv"><span>Réseau Nova</span><span class="${NovaNet.state==="online"?"ok":"no"}">${NovaNet.label()}</span><span>Mon numéro</span><span>${S.myNum?fmtNum(S.myNum):"—"}</span><span>Connexion réelle du navigateur</span><span class="${navigator.onLine?"ok":"no"}">${navigator.onLine?"En ligne":"Hors ligne"}</span></div></div>`)}
+  else if(page==="conn"){if(typeof NetUI!=="undefined")NetUI.conn(body,draw);body.append(card(tog("Wi-Fi",S.ssid?"Connecté à « "+esc(S.ssid)+" »":"Réseau simulé","wifi"),tog("Bluetooth","Visible par les appareils proches (simulé)","bt"),tog("Mode avion","Coupe Wi-Fi, Bluetooth et réseau mobile","airplane")));body.insertAdjacentHTML("beforeend",`<div class="card"><div class="kv"><span>Réseau Nova</span><span class="${NovaNet.state==="online"?"ok":"no"}">${NovaNet.label()}</span><span>Mon numéro</span><span>${S.myNum?fmtNum(S.myNum):"—"}</span><span>Connexion réelle du navigateur</span><span class="${navigator.onLine?"ok":"no"}">${navigator.onLine?"En ligne":"Hors ligne"}</span></div></div>`)}
   else if(page==="sound"){const c=document.createElement("div");c.className="card";c.innerHTML=`<div class="lbl" style="margin-bottom:10px">Mode</div><div class="seg">${[["sound","Son"],["vibrate","Vibreur"],["mute","Muet"]].map(([k,l])=>`<button class="tap ${S.ring===k?"on":""}" data-r="${k}">${l}</button>`).join("")}</div><div class="lbl" style="margin:16px 0 4px">Volume</div><input type="range" id="sv" min="0" max="100" value="${Math.round(S.volume*100)}">`;
    $$("[data-r]",c).forEach(b=>b.onclick=()=>{S.ring=b.dataset.r;saveS();renderStatus();draw()});$("#sv",c).oninput=e=>{S.volume=e.target.value/100;saveS();SND.ensure();SND.setVol()};
    const t=document.createElement("div");t.className="card";t.innerHTML=`<div class="row" style="gap:8px"><button class="btn tap" id="t1" style="flex:1">Sonnerie</button><button class="btn tap" id="t2" style="flex:1">Notification</button><button class="btn tap" id="t3" style="flex:1">Vibration</button></div>`;
@@ -2393,7 +2404,7 @@ Msg.incoming=function(cid,p){cid=String(cid);const c=contacts().find(x=>String(x
 Msg.send=function(cid,p){cid=String(cid);const c=contacts().find(x=>String(x.id)===cid);const bot=!!c&&c.name==="Nova Assistant";
  const m=this.add(cid,true,p.t||"",p.img?{img:p.img}:p.aud?{aud:p.aud,dur:p.dur}:{});const d=m.d;this.refresh(cid);
  if(SND.ensure()&&S.ring==="sound")SND.tone(880,SND.now(),.08,"sine",.1);
- if(!c)return;if(S.airplane&&!bot){setTimeout(()=>this.update(cid,d,x=>x.st="fail"),900);return}
+ if(!c)return;if((S.airplane||(typeof NetUI!=="undefined"&&!NetUI.has()))&&!bot){setTimeout(()=>this.update(cid,d,x=>x.st="fail"),900);return}
  setTimeout(()=>this.update(cid,d,x=>{if(x.st==="sent")x.st="delivered"}),600+Math.random()*700);
  const readAt=bot?450:1800+Math.random()*4500;
  setTimeout(()=>{this.update(cid,d,x=>{x.st="read";x.rd=Date.now()});
@@ -2542,7 +2553,7 @@ APPS.gallery={render(body,ctx,arg){let urls=[],viewer=null,album=arg||"Tout";con
 /* ======================= INTERNET ======================= */
 const WEB_OK=/(^|\.)(wikipedia\.org|wiktionary\.org|openstreetmap\.org|wikimedia\.org|wikibooks\.org|wikivoyage\.org)$/i;
 const WEB_QUICK=[{n:"Wikipédia",u:"https://fr.m.wikipedia.org/",c:"#3a3d45",ic:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-2.9a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8ZM12 4c.8 1.2 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.8 1.9-4ZM4.3 14a8 8 0 0 1 0-4h3.3a16.5 16.5 0 0 0 0 4H4.3Zm.8 2H8c.3 1.3.8 2.5 1.4 3.6A8 8 0 0 1 5.1 16ZM8 8H5.1a8 8 0 0 1 4.3-3.6C8.8 5.5 8.4 6.7 8 8Zm4 12c-.8-1.2-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.8-1.9 4Zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4Zm.3 5.6c.6-1.1 1.1-2.3 1.4-3.6h2.9a8 8 0 0 1-4.3 3.6Zm1.8-5.6a16.5 16.5 0 0 0 0-4h3.3a8 8 0 0 1 0 4h-3.3Z"/>'},{n:"Wiktionnaire",u:"https://fr.m.wiktionary.org/",c:"#2a5db0",ic:'<path d="M4 4a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V4Zm2 16h12v2H6a1 1 0 0 1 0-2Zm3-14v2h6V6H9Zm0 4v2h6v-2H9Z"/>'},{n:"Carte",u:"https://www.openstreetmap.org/export/embed.html?bbox=-5.2,41.3,9.6,51.1&layer=mapnik",c:"#27ae60",ic:'<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/>'},{n:"Wikivoyage",u:"https://fr.m.wikivoyage.org/",c:"#16a085",ic:'<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5Z"/>'},{n:"Nova Phone",u:"nova://about",c:"#8d5cff",ic:'<path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 3v13h10V5H7Zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>'}];
-const webConn=()=>!S.airplane&&(S.wifi||S.mdata)&&navigator.onLine!==false;
+const webConn=()=>(typeof NetUI!=="undefined"?NetUI.has():!S.airplane&&(S.wifi||S.mdata))&&navigator.onLine!==false;
 APPS.internet={full:true,render(body,ctx,arg){
  const W=store.get("web",{tabs:[{url:"nova://home",stack:[],fwd:[]}],cur:0,bm:[],hist:[]});if(!W.tabs.length)W.tabs.push({url:"nova://home",stack:[],fwd:[]});W.cur=Math.min(W.cur,W.tabs.length-1);
  const save=()=>store.set("web",W);const tab=()=>W.tabs[W.cur];let hintOff=false,loadT=null;
@@ -3145,7 +3156,7 @@ const RealCall={mc:null,local:null,num:null,name:"",video:false,dir:"",start:0,t
  mediaErr(e){return e.name==="Insecure"?"Micro bloqué : Nova OS est ouvert en fichier local. Ouvrez-le en https:// pour appeler.":e.name==="NotAllowedError"?"Accès au micro"+(this.video?" ou à la caméra":"")+" refusé.":"Micro"+(this.video?" ou caméra":"")+" indisponible."},
  async out(num,name,video){num=digitsOf(num);if(this.active()||Call.active)return;if(num===S.myNum)return toast("C'est votre propre numéro");
   if(isBlocked(num))return dialog("Numéro bloqué","Débloquez "+fmtNum(num)+" pour pouvoir l'appeler.",[{l:"Annuler"},{l:"Débloquer",a:()=>{Block.toggle(num,false);toast("Numéro débloqué")}}]);
-  if(S.airplane)return toast("Désactivez le mode avion pour appeler");
+  if(S.airplane)return toast("Désactivez le mode avion pour appeler");if(typeof NetUI!=="undefined"&&!NetUI.has())return toast("Aucun réseau : impossible d'appeler");
   this.num=num;this.name=name||displayName(num);this.video=!!video;this.dir="out";this.state="dialing";this.start=0;
   this.screen("Appel en cours…");SND.ensure();
   if(NovaNet.state!=="online"){await sleep(1800);if(this.state!=="dialing")return;return this.voicemail("unreachable")}
@@ -4100,7 +4111,7 @@ NovaUpd.install=async function(){if(NovaNet.mode==="server")return _instV10();co
  if(g){g.disabled=true;g.textContent="Téléchargement… 0 %"}let html;
  try{html=await HubUpd.download(v.name,p=>{if(g)g.textContent="Téléchargement… "+Math.round(p*100)+" %"});if(!/<html/i.test(html.slice(0,4000)))throw new Error("fichier invalide");
   try{localStorage.setItem("nova.osHtml",html)}catch(e){throw new Error("mémoire du navigateur pleine")}localStorage.setItem("nova.osTry","0");localStorage.setItem("nova.osUpd",JSON.stringify({name:v.name,ts:Date.now()}))}
- catch(e){if(g){g.disabled=false;g.textContent="Installer maintenant"}return toast(e.message==="hub"?"Console Nova injoignable : réessayez quand elle est ouverte":"Échec du téléchargement ("+e.message+")")}
+ catch(e){if(g){g.disabled=false;g.textContent="Installer maintenant"}return toast("Échec du téléchargement : "+(e.message==="hub"?"console Nova injoignable":e.message))}
  Hub.send({t:"upd-done",name:v.name});store.set("justUpdated",{name:v.name,from:window.NOVA_BUILD||""});this.hide();
  if(RealCall.active())RealCall.hangup();Music.pause();Kb.close();App.close();Shade.close();
  const b=document.createElement("div");b.id="boot";b.innerHTML=`<div class="bt-upd"><div class="bt-gear">⚙️</div><div style="font-size:16px">Installation de ${esc(v.name)}</div><div class="bt-pct">0 %</div><div class="bt-bar"><i></i></div><div class="bt-warn">Ne pas éteindre l'appareil · le téléphone va redémarrer</div></div>`;device.appendChild(b);
@@ -4166,16 +4177,125 @@ BigMsg.flush=function(){if(NovaNet.mode==="server")return _flushV11.call(this);i
  const left=L.filter(id=>!Hub.send({t:"ack-big",id}));store.set("bigacks",left);left.forEach(id=>Relay.toAdmin({k:"ack-big",id}).then(ok=>{if(ok)store.set("bigacks",store.get("bigacks",[]).filter(x=>x!==id))}).catch(()=>{}))};
 /* mises à jour : téléchargement direct depuis le relais (la console peut être fermée) */
 const _dlV11=HubUpd.download.bind(HubUpd);
-HubUpd.download=async function(name,onp){const v=NovaUpd.latest;
- if(v&&v.name===name&&v.url){try{const r=await fetch(v.url);if(!r.ok)throw new Error("relais "+r.status);const tot=+r.headers.get("Content-Length")||0,rd=r.body&&r.body.getReader?r.body.getReader():null;let html;
-   if(rd&&tot){const parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got/tot)}html=new TextDecoder().decode(await new Blob(parts).arrayBuffer())}else html=await r.text();
-   const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",TE(html))),b=>b.toString(16).padStart(2,"0")).join("");if(v.sha&&h!==v.sha)throw new Error("fichier abîmé");return html}
-  catch(e){if(!Hub.ok)throw new Error(e.message==="fichier abîmé"?e.message:"fichier expiré, ouvrez la console")}}
- return _dlV11(name,onp)};
+HubUpd.getUrl=async function(v,onp){const r=await fetch(v.url,{cache:"no-store"});if(!r.ok)throw new Error("relais "+r.status);const tot=+r.headers.get("Content-Length")||0,rd=r.body&&r.body.getReader?r.body.getReader():null;let html;
+ if(rd&&tot){const parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp&&onp(got/tot)}html=new TextDecoder().decode(await new Blob(parts).arrayBuffer())}else html=await r.text();
+ const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",TE(html))),b=>b.toString(16).padStart(2,"0")).join("");if(v.sha&&h!==v.sha)throw new Error("fichier abîmé");return html};
+HubUpd.download=async function(name,onp){let last="";
+ for(let essai=0;essai<4;essai++){const v=NovaUpd.latest;
+  if(v&&v.name===name&&v.url){try{return await this.getUrl(v,onp)}catch(e){last=e.message==="Failed to fetch"?"relais inaccessible":e.message;if(last==="fichier abîmé")throw e}}
+  if(Hub.ok&&Date.now()-(Hub.lastRx||0)<30000){try{return await _dlV11(name,onp)}catch(e){last=e.message}}
+  /* le fichier n'est plus sur le relais : on demande à la console de le renvoyer */
+  const old=v&&v.url;Relay.toAdmin({k:"upd-need",name}).catch(()=>{});onp&&onp(0);
+  for(let i=0;i<20;i++){await sleep(1500);const n=NovaUpd.latest;if(Hub.ok||(n&&n.url&&n.url!==old))break}}
+ throw new Error(last||"console fermée : ouvrez la console Nova puis réessayez")};
 const _isHubV11=isHub;
 NovaUpd.needed=function(){if(NovaNet.mode==="server")return _needV10();return!!(Relay.on()&&this.latest&&this.latest.name&&window.NOVA_BUILD&&this.latest.name!==window.NOVA_BUILD)};
 const _sendHubV11=Hub.send.bind(Hub);
 Hub.send=function(o){const r=_sendHubV11(o);if(!r&&o&&o.t==="upd-done")Relay.toAdmin({k:"upd-done",name:o.name}).catch(()=>{});return r};
+
+/* lancement : voir la fin du module V12 */
+
+</script>
+<script>
+"use strict";
+
+/* ==========================================================================
+   NOVA PHONE — V12 : réseau mobile simulé, coupure par l'administrateur,
+   point d'accès (partage de connexion) entre téléphones Nova
+   ========================================================================== */
+const NetUI={beacons:{},es:null,host:{clients:{}},join:null,lastPong:0,lastBeacon:0,
+ /* ---- état ---- */
+ cut(){const c=S.netCut;if(!c)return false;if(c.until&&Date.now()>=c.until){S.netCut=null;saveS();setTimeout(()=>this.restored(),0);return false}return true},
+ own(){return!S.airplane&&!this.cut()&&(S.wifi||S.mdata)},           // connexion propre (Wi-Fi maison ou 4G)
+ cell(){return!S.airplane&&!this.cut()&&!!S.mdata},                  // données mobiles partageables
+ has(){return this.own()||(!S.airplane&&!!this.join&&this.join.ok)},
+ wifiOn(){if(S.airplane)return false;if(this.join&&this.join.ok)return true;return S.wifi&&!this.cut()},
+ sig(){if(S.airplane)return"";if(this.cut())return`<b class="nt"></b><svg viewBox="0 0 24 24" class="nosig"><path d="M2 22h20V2z" fill="currentColor" opacity=".25"/><path d="M15.5 15.5l5 5m0-5-5 5" stroke="currentColor" stroke-width="1.8"/></svg>`;return`<b class="nt">${!this.wifiOn()&&S.mdata?NET.type:""}</b>`+sigSVG()},
+ label(){if(S.airplane)return"Mode avion";if(this.join&&this.join.ok)return"Point d'accès « "+this.join.name+" »";if(this.cut())return"Aucun réseau"+(S.netCut.until?" · jusqu'à "+fmtHM(new Date(S.netCut.until)):"");return S.wifi&&S.ssid?"Wi-Fi « "+S.ssid+" »":S.mdata?"Données mobiles "+NET.type:"Aucune connexion"},
+ /* ---- coupure par l'administrateur ---- */
+ setCut(off,until){if(off){S.netCut={until:until||0,at:Date.now()};saveS();N.push({app:"settings",title:"Réseau mobile indisponible",text:"Le réseau a été coupé par l'administrateur Nova OS"+(until?" jusqu'à "+fmtHM(new Date(until)):"")+". Connectez-vous au point d'accès d'un autre téléphone pour avoir Internet."});
+   if(this.host.on)this.kickAll("Le point d'accès n'a plus de connexion");Vib.run([80,60,80])}else{const was=S.netCut;S.netCut=null;saveS();if(was)this.restored()}
+  renderStatus();this.paint()},
+ restored(){N.push({app:"settings",title:"Réseau rétabli",text:"Votre téléphone a de nouveau accès au réseau mobile."});renderStatus();this.paint();try{NovaNet.flushAll();NetUI.resend()}catch(e){}},
+ /* ---- annonces des points d'accès (relais ntfy) ---- */
+ tp(){return Relay.tp("hs")},
+ listen(){if(!Relay.on()||this.es&&this.es.readyState!==2)return;const es=this.es=new EventSource(`${Relay.BASE}/${this.tp()}/sse?since=3m`);
+  es.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(_){return}if(d.event!=="message")return;let b;try{b=JSON.parse(d.message)}catch(_){return}
+   if(!b||!/^09\d{8}$/.test(b.num)||b.num===S.myNum)return;if(b.on)this.beacons[b.num]={num:b.num,name:String(b.name||"Nova").slice(0,32),lock:!!b.lock,t:Date.now()};else delete this.beacons[b.num];this.paint()};
+  es.onerror=()=>{if(es.readyState===2){this.es=null;setTimeout(()=>this.listen(),15000)}}},
+ beacon(on){if(!Relay.on())return;this.lastBeacon=Date.now();fetch(`${Relay.BASE}/${this.tp()}`,{method:"POST",body:JSON.stringify({num:S.myNum,name:S.hs.name,lock:!!S.hs.pw,on})}).catch(()=>{})},
+ list(){const now=Date.now();return Object.values(this.beacons).filter(b=>now-b.t<100000).sort((a,b)=>a.name.localeCompare(b.name))},
+ /* ---- côté point d'accès ---- */
+ hostOn(on){S.hs=Object.assign({name:(S.owner&&S.owner.first?"Nova de "+S.owner.first:S.devName||"Nova Phone"),pw:"",on:false},S.hs||{});
+  if(on&&!this.cell())return toast(this.cut()?"Pas de réseau mobile à partager":"Activez les données mobiles pour partager la connexion");
+  if(on&&this.join)this.leave("",true);
+  S.hs.on=!!on;S.hotspot=S.hs.on;saveS();this.host.on=S.hs.on;if(!on)this.kickAll("Le point d'accès a été désactivé");this.beacon(S.hs.on);toast(on?"Point d'accès activé":"Point d'accès désactivé");renderStatus();renderTiles&&renderTiles();this.paint()},
+ onHost(num,d){const hs=S.hs||{};
+  if(d.t==="hs-join"){if(!hs.on)return this.say(num,{t:"hs-no",reason:"Ce point d'accès n'est plus disponible"});if(!this.cell())return this.say(num,{t:"hs-no",reason:"Ce point d'accès n'a pas de connexion"});
+   if(hs.pw&&String(d.pw||"")!==hs.pw)return this.say(num,{t:"hs-no",reason:"Mot de passe incorrect"});if(Object.keys(this.host.clients).length>=8&&!this.host.clients[num])return this.say(num,{t:"hs-no",reason:"Trop d'appareils connectés"});
+   const nw=!this.host.clients[num];this.host.clients[num]={num,name:String(d.name||fmtNum(num)).slice(0,40),t:Date.now()};this.say(num,{t:"hs-ok",name:hs.name});
+   if(nw){N.push({app:"settings",title:"Point d'accès",text:this.host.clients[num].name+" s'est connecté à votre point d'accès"});SND.ensure()&&SND.notif()}this.paint();return}
+  if(d.t==="hs-ping"){const c=this.host.clients[num];if(!c||!hs.on)return this.say(num,{t:"hs-kick",reason:"Vous n'êtes plus connecté à ce point d'accès"});if(!this.cell()){delete this.host.clients[num];this.paint();return this.say(num,{t:"hs-kick",reason:"Le point d'accès n'a plus de connexion"})}c.t=Date.now();return this.say(num,{t:"hs-pong"})}
+  if(d.t==="hs-leave"){if(this.host.clients[num]){const n=this.host.clients[num].name;delete this.host.clients[num];N.push({app:"settings",title:"Point d'accès",text:n+" s'est déconnecté",silent:true});this.paint()}}},
+ kick(num,reason){if(this.host.clients[num]){delete this.host.clients[num];this.say(num,{t:"hs-kick",reason:reason||"Vous avez été déconnecté par le propriétaire du point d'accès"});this.paint()}},
+ kickAll(reason){Object.keys(this.host.clients).forEach(n=>this.kick(n,reason))},
+ say(num,o){return NovaNet.send(num,o).catch(()=>{})},
+ /* ---- côté client ---- */
+ async connect(b,pw){if(this.join&&this.join.num===b.num&&this.join.ok)return;if(S.hs&&S.hs.on)this.hostOn(false);if(this.join)this.leave("",true);
+  this.join={num:b.num,name:b.name,ok:false,pending:true};this.paint();
+  try{await NovaNet.send(b.num,{t:"hs-join",pw:pw||"",name:S.owner&&S.owner.first?(S.owner.first+" "+(S.owner.last||"")).trim():(S.devName||"Nova Phone")})}catch(e){this.join=null;this.paint();return toast("Point d'accès injoignable")}
+  this.joinT=setTimeout(()=>{if(this.join&&this.join.pending){this.join=null;this.paint();toast("Pas de réponse du point d'accès")}},12000)},
+ onClient(num,d){const j=this.join;if(!j||j.num!==num)return;
+  if(d.t==="hs-ok"){clearTimeout(this.joinT);j.ok=true;j.pending=false;j.name=d.name||j.name;this.lastPong=Date.now();toast("Connecté à « "+j.name+" »");SND.ensure()&&SND.tone(1175,SND.now(),.15,"sine",.1);renderStatus();this.paint();try{NovaNet.flushAll();NetUI.resend()}catch(e){}return}
+  if(d.t==="hs-no"){clearTimeout(this.joinT);this.join=null;this.paint();dialog("Connexion impossible",d.reason||"Refusé",[{l:"OK"}]);return}
+  if(d.t==="hs-pong"){this.lastPong=Date.now();return}
+  if(d.t==="hs-kick")this.leave(d.reason||"Déconnecté du point d'accès")},
+ leave(reason,silent){const j=this.join;if(!j)return;this.join=null;if(silent!==false&&j.ok&&!reason)this.say(j.num,{t:"hs-leave"});if(reason){N.push({app:"settings",title:"Point d'accès « "+j.name+" »",text:reason});toast(reason);Vib.run(60)}renderStatus();this.paint()},
+ tick(){const now=Date.now();
+  if(this.join&&this.join.ok){if(now-this.lastPong>40000)return this.leave("Point d'accès « "+this.join.name+" » introuvable");if(!this.jp||now-this.jp>12000){this.jp=now;this.say(this.join.num,{t:"hs-ping"})}}
+  if(S.hs&&S.hs.on){this.host.on=true;if(!this.cell()&&Object.keys(this.host.clients).length)this.kickAll("Le point d'accès n'a plus de connexion");if(now-this.lastBeacon>45000)this.beacon(true);
+   Object.values(this.host.clients).forEach(c=>{if(now-c.t>45000){delete this.host.clients[c.num];this.paint()}})}
+  if(this.cut()!==this._wasCut){this._wasCut=this.cut();renderStatus()}
+  this.listen()},
+ /* ---- écran « Connexions » des Paramètres ---- */
+ conn(body,draw){const box=document.createElement("div");box.id="netui";body.append(box);this.box=box;this.paint()},
+ paint(){const box=this.box;if(!box||!box.isConnected)return;if(box.contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName)&&!this._force){this._later=1;return}this._later=0;const hs=S.hs||{},cut=this.cut(),L=this.list(),j=this.join,cl=Object.values(this.host.clients);
+  box.innerHTML=`<div class="card net-st ${this.has()?"ok":"no"}"><div class="net-ic">${this.has()?"📶":"📵"}</div><div><div class="lbl">${esc(this.label())}</div><div class="sub">${this.has()?"Connecté à Internet":cut?"Réseau coupé par l'administrateur · connectez-vous à un point d'accès":"Pas de connexion"}</div></div></div>
+  <div class="sect-t">Points d'accès à proximité</div><div class="card">${L.length?L.map(b=>`<div class="li hs-li tap" data-hs="${b.num}"><span class="hs-w">📶</span><div class="tx"><div class="lbl">${esc(b.name)} ${b.lock?"🔒":""}</div><div class="sub">${j&&j.num===b.num?(j.ok?"Connecté":"Connexion…"):"Téléphone Nova · "+fmtNum(b.num)}</div></div>${j&&j.num===b.num&&j.ok?'<button class="btn tap hs-off">Déconnecter</button>':""}</div>`).join(""):`<div class="sub" style="padding:6px 2px">Aucun point d'accès détecté. Demandez à quelqu'un d'activer le sien (Paramètres › Connexions › Point d'accès mobile).</div>`}
+   <div class="hs-pw" id="hsPw" style="display:${this.pend?"flex":"none"}"><input id="hsPwI" type="password" placeholder="Mot de passe de « ${esc(this.pend?this.pend.name:"")} »" autocomplete="off" value="${esc(this.pendPw||"")}"><button class="btn pri tap" id="hsPwG">Connexion</button></div></div>
+  <div class="sect-t">Point d'accès mobile</div><div class="card"><div class="row"><div style="flex:1"><div class="lbl">Partager ma connexion</div><div class="sub">${hs.on?"Activé · "+cl.length+" appareil(s) connecté(s)":"Les autres téléphones Nova pourront se connecter à vous"}</div></div><div class="switch ${hs.on?"on":""} tap" id="hsT"></div></div>
+   <label class="hs-l">Nom du réseau</label><input id="hsN" maxlength="32" value="${esc(hs.name||(S.owner&&S.owner.first?"Nova de "+S.owner.first:"Nova Phone"))}">
+   <label class="hs-l">Mot de passe (laisser vide = sans mot de passe)</label><input id="hsP" maxlength="32" value="${esc(hs.pw||"")}" autocomplete="off" placeholder="Aucun">
+   ${hs.on?`<div class="sect-t" style="margin-top:14px">Appareils connectés</div>${cl.length?cl.map(c=>`<div class="li"><span class="hs-w">📱</span><div class="tx"><div class="lbl">${esc(c.name)}</div><div class="sub">${fmtNum(c.num)}</div></div><button class="btn red tap" data-kick="${c.num}">Éjecter</button></div>`).join(""):'<div class="sub">Aucun appareil connecté</div>'}`:""}</div>`;
+  $$("[data-hs]",box).forEach(r=>r.onclick=e=>{if(e.target.closest(".hs-off"))return this.leave("",true);const b=this.beacons[r.dataset.hs];if(!b)return;if(j&&j.num===b.num&&j.ok)return;
+   if(b.lock){this.pend=b;this.pendPw="";this.paint();const i=$("#hsPwI",this.box);i&&i.focus()}else this.connect(b,"")});
+  const pi=$("#hsPwI",box);if(pi)pi.oninput=()=>this.pendPw=pi.value;
+  const pg=$("#hsPwG",box);if(pg)pg.onclick=()=>{const b=this.pend;if(b){this.pend=null;this.connect(b,$("#hsPwI",box).value)}};
+  $("#hsT",box).onclick=()=>{S.hs=Object.assign(S.hs||{},{name:$("#hsN",box).value.trim()||"Nova Phone",pw:$("#hsP",box).value});this.hostOn(!(S.hs&&S.hs.on))};
+  const sv=()=>{S.hs=Object.assign(S.hs||{},{name:$("#hsN",box).value.trim()||"Nova Phone",pw:$("#hsP",box).value});saveS();if(S.hs.on)this.beacon(true)};$("#hsN",box).onchange=sv;$("#hsP",box).onchange=sv;
+  $$("[data-kick]",box).forEach(b=>b.onclick=()=>this.kick(b.dataset.kick))}};
+setInterval(()=>{try{NetUI.tick()}catch(e){}},3000);
+NetUI.resend=function(){if(!this.has()||NovaNet.state!=="online")return;[...new Set(store.get("outbox",[]).map(o=>o.num))].forEach(n=>NovaNet.flush(n).catch(()=>{}))};
+setInterval(()=>{try{NetUI.resend()}catch(e){}},20000);
+addEventListener("pagehide",()=>{try{if(S.hs&&S.hs.on&&Relay.on())navigator.sendBeacon(`${Relay.BASE}/${NetUI.tp()}`,JSON.stringify({num:S.myNum,name:S.hs.name,on:false}))}catch(e){}});
+if(S.hs&&S.hs.on){NetUI.host.on=true;S.hotspot=true}
+
+/* messages de point d'accès entre téléphones */
+const _onDataV12=NovaNet.onData.bind(NovaNet);
+NovaNet.onData=function(num,d){if(d&&typeof d==="object"&&typeof d.t==="string"&&d.t.startsWith("hs-")){if(["hs-join","hs-ping","hs-leave"].includes(d.t))NetUI.onHost(num,d);else NetUI.onClient(num,d);return}
+ if(!NetUI.has()&&d&&(d.t==="msg"||d.t==="typing"))return;   // pas de réseau : rien n'arrive (l'expéditeur réessaiera)
+ return _onDataV12(num,d)};
+/* pas de réseau : messages et appels impossibles */
+const _txV12=NovaMsg.transmit.bind(NovaMsg);NovaMsg.transmit=function(o){if(!NetUI.has())return Promise.reject(new Error("pas de réseau"));return _txV12(o)};
+const _nmSendV12=NovaMsg.send.bind(NovaMsg);NovaMsg.send=function(cid,num,p){const m=_nmSendV12(cid,num,p);if(!NetUI.has()){toast("Aucun réseau : le message partira dès le retour du réseau");}return m};
+const _incV12=RealCall.incoming.bind(RealCall);RealCall.incoming=function(mc){if(!NetUI.has()&&String(mc.peer||"").slice(NovaNet.PFX.length)!=="support"){try{mc.close()}catch(e){}return}return _incV12(mc)};
+/* l'administrateur coupe / rétablit le réseau */
+const _cmdV12=AdminRx.cmd.bind(AdminRx);
+AdminRx.cmd=function(c,a){if(c==="net"){NetUI.setCut(!!a.off,a.until?+a.until:0);setTimeout(()=>NovaSrv.beat(),800);return}return _cmdV12(c,a)};
+const _infoV12=NovaSrv.info.bind(NovaSrv);
+NovaSrv.info=function(){return Object.assign(_infoV12(),{net:{cut:NetUI.cut(),until:S.netCut?S.netCut.until:0,via:NetUI.join&&NetUI.join.ok?NetUI.join.name:"",hs:!!(S.hs&&S.hs.on),clients:Object.keys(NetUI.host.clients).length}})};
+/* tuile « Point d'accès » du volet */
+{const t=TILES.find(x=>x.n==="Point d'accès");if(t){t.on=()=>!!(S.hs&&S.hs.on)&&!S.airplane;t.a=function(){NetUI.hostOn(!(S.hs&&S.hs.on))}}}
 
 renderHome();renderStatus();N.render();
 Power.boot({first:true});
