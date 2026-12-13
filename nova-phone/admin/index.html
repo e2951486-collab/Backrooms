@@ -196,6 +196,7 @@ h2{font-size:22px;margin-bottom:4px}.h2s{color:var(--sub);margin-bottom:20px}
    <button data-v="notif">🔔 <span>Notifications</span></button>
    <button data-v="msg">📩 <span>Messages</span></button>
    <button data-v="alert">🚨 <span>Alertes d'urgence</span></button>
+   <button data-v="upd">⬇️ <span>Mises à jour</span></button>
    <button data-v="log">📜 <span>Journal</span></button>
   </nav>
   <main>
@@ -287,8 +288,12 @@ h2{font-size:22px;margin-bottom:4px}.h2s{color:var(--sub);margin-bottom:20px}
 const ENC={"salt": "OOJChz9SCirj8luBb3jAmA==", "iv": "ZV4XYlj93/9bT0aE", "ct": "0P+3W3VJwhAb5fElcbETKrKkHnix3D/btNkNHJvDXJ3NXeltniSzKpmmAl/flOjpwMRL7qVBgUJ1f7Lh/h6HZpHZq/CVWm5OSzsy6DEU/fB7q0y9PujU4v4pyxEjtKvm5++1NYcR7x954C85M+vgRM9L4BQpYNGMnv43xUoAFYf2sFaczM9cFpRTn9T5IV27McpxoWngoI18MQ==", "it": 400000};
 const PFX="novaos-fr1-",ID=PFX+"admin-hub";
 const ld=()=>{try{return JSON.parse(localStorage.getItem("novahub.data"))||{}}catch(e){return{}}};
-const D=Object.assign({devices:{},log:[],stats:{messages:0,calls:0},bigmsgs:[],support:{},pending:{}},ld());
+const D=Object.assign({devices:{},log:[],stats:{messages:0,calls:0},bigmsgs:[],support:{},pending:{},versions:[]},ld());
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem("novahub.data",JSON.stringify(D))}catch(e){}},300)};
+const FS={open(){return new Promise((res,rej)=>{const r=indexedDB.open("novahub-files",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+ async op(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction("f",mode);const q=fn(t.objectStore("f"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+ get(k){return this.op("readonly",s=>s.get(k))},put(k,v){return this.op("readwrite",s=>s.put(v,k))},del(k){return this.op("readwrite",s=>s.delete(k))}};
+const sha=async t=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))),b=>b.toString(16).padStart(2,"0")).join("");
 const now=()=>Date.now()/1000,rid=()=>Math.random().toString(16).slice(2,12);
 const journal=(type,text,num)=>{D.log.push({t:now(),type,text,num:num||null});D.log=D.log.slice(-400);save()};
 const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:"",
@@ -316,7 +321,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     const x=D.devices[num]=dv||{created:now(),info:{},msgSent:0,calls:0};x.lastSeen=now();if(d.info&&typeof d.info==="object")x.info=Object.assign(x.info||{},d.info);
     journal(nouveau?"register":"online",nouveau?"Nouveau téléphone "+num+(x.info.owner&&x.info.owner.first?" ("+x.info.owner.first+")":""):num+" connecté",num);
     (D.pending[num]||[]).filter(p=>now()-p.ts<p.ttl).forEach(p=>c.send({t:"ev",ev:p.ev}));delete D.pending[num];
-    D.bigmsgs.filter(m=>m.targets.includes(num)&&!(m.read||{})[num]).forEach(m=>c.send({t:"ev",ev:{admin:{type:"bigmsg",id:m.id,title:m.title,text:m.text,when:m.when,ts:m.ts}}}));save();break}
+    const lt=this.latest();if(lt)c.send({t:"latest",v:lt});D.bigmsgs.filter(m=>m.targets.includes(num)&&!(m.read||{})[num]).forEach(m=>c.send({t:"ev",ev:{admin:{type:"bigmsg",id:m.id,title:m.title,text:m.text,when:m.when,ts:m.ts}}}));save();break}
    case"st":if(dv){dv.lastSeen=now();if(d.info&&typeof d.info==="object")dv.info=Object.assign(dv.info||{},d.info);save()}break;
    case"ack-big":{const m=D.bigmsgs.find(x=>x.id===d.id);if(m){(m.read=m.read||{})[num]=now();journal("bigmsg",num+" a lu « "+m.title+" »",num)}break}
    case"support-send":{const f=D.support[num]=D.support[num]||[];const id=String(d.rid||rid());const text=String(d.text||"").slice(0,2000);if(!text)break;
@@ -324,7 +329,16 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     this.emit({support:{type:"msg",num,id,from:"phone",text,ts:now()}});journal("support","Support : nouveau message de "+num,num);break}
    case"support-typing":this.emit({support:{type:"typing",num}});break;
    case"support-read":(D.support[num]||[]).forEach(m=>{if(m.from==="admin")m.read=true});save();this.emit({support:{type:"read",num}});break;
-   case"rtc":if(d.p&&typeof d.p==="object")this.emit({rtc:{num,p:d.p}});break}},
+   case"rtc":if(d.p&&typeof d.p==="object")this.emit({rtc:{num,p:d.p}});break;
+   case"upd-info":c.send({t:"latest",v:this.latest()});break;
+   case"upd-get":{const v=D.versions.find(x=>x.name===d.name);const html=v&&await FS.get("v:"+v.name);if(!html){c.send({t:"upd-err",name:d.name,reason:"version introuvable"});break}
+    const CH=60000,n=Math.ceil(html.length/CH);for(let i=0;i<n;i++){c.send({t:"upd-chunk",name:v.name,i,n,d:html.slice(i*CH,(i+1)*CH)});if(i%4===3)await new Promise(r=>setTimeout(r,30))}
+    c.send({t:"upd-end",name:v.name,sha:v.sha});journal("update",num+" télécharge « "+v.name+" »",num);break}
+   case"upd-done":if(dv&&D.versions.some(x=>x.name===d.name)){dv.info=dv.info||{};dv.info.build=String(d.name);journal("update",num+" a installé « "+d.name+" »",num);this.cleanup()}break}},
+ latest(){const v=D.versions[D.versions.length-1];return v?{name:v.name,kind:v.kind,notes:v.notes,ts:v.ts}:null},
+ cleanup(){const L=this.latest();if(!L)return;const used=new Set(Object.values(D.devices).map(d=>(d.info||{}).build));
+  D.versions.filter(v=>v.name!==L.name&&!used.has(v.name)).forEach(v=>{FS.del("v:"+v.name).catch(()=>{});journal("update","Ancienne version « "+v.name+" » supprimée (plus aucun téléphone ne l'utilise)")});
+  D.versions=D.versions.filter(v=>v.name===L.name||used.has(v.name));save()},
  online(num){const c=this.conns[num];return!!(c&&c.open)},
  push(num,ev,keep,ttl){const c=this.conns[num];if(c&&c.open){try{c.send({t:"ev",ev});return true}catch(e){}}
   if(keep){(D.pending[num]=D.pending[num]||[]).push({ev,ts:now(),ttl:ttl||6*3600});D.pending[num]=D.pending[num].slice(-200);save()}return false},
@@ -338,7 +352,10 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
   switch(p){
    case"/api/admin/overview":{const devs=Object.keys(D.devices).map(n=>this.pub(n)).sort((a,b)=>(b.online-a.online)||((b.lastSeen||0)-(a.lastSeen||0)));
     const sup={};Object.entries(D.support).forEach(([n,f])=>sup[n]=f.filter(m=>m.from==="phone"&&!m.read).length);
-    return[200,{devices:devs,stats:D.stats,log:D.log.slice(-150).reverse(),versions:[],latest:null,bigmsgs:D.bigmsgs.slice(-60).reverse(),support:sup,hub:{state:this.state,err:this.err},server:{ip:"GitHub Pages",port:"",time:now()}}]}
+    const known=new Set(D.versions.map(v=>v.name)),vs=[];
+    [...new Set(devs.map(x=>x.build).filter(b=>b&&!known.has(b)))].forEach(b=>vs.push({name:b,kind:"facultative",notes:"",ts:0,phones:devs.filter(x=>x.build===b).map(x=>x.num)}));
+    D.versions.forEach(v=>vs.push({name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,phones:devs.filter(x=>x.build===v.name).map(x=>x.num)}));
+    return[200,{devices:devs,stats:D.stats,log:D.log.slice(-150).reverse(),versions:vs,latest:this.latest(),bigmsgs:D.bigmsgs.slice(-60).reverse(),support:sup,hub:{state:this.state,err:this.err},server:{ip:"GitHub Pages",port:"",time:now()}}]}
    case"/api/admin/notify":{const nums=this.targets(j.to);const ev={admin:{type:"notify",title:String(j.title||"").slice(0,120),text:String(j.text||"").slice(0,600),app:String(j.app||"settings").slice(0,30)}};
     const n=this.diffuse(nums,ev);journal("admin","Notification « "+ev.admin.title+" » → "+nums.length+" téléphone(s)");return[200,{ok:true,targets:nums.length,delivered:n}]}
    case"/api/admin/alert":{const nums=this.targets(j.to);const a={type:"alert",kind:String(j.kind||"test").slice(0,20),level:String(j.level||"extreme").slice(0,20),title:String(j.title||"").slice(0,120),text:String(j.text||"").slice(0,800),zone:String(j.zone||"").slice(0,120),countdown:+j.countdown||0,id:rid(),ts:now()};
@@ -358,13 +375,22 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
    case"/api/admin/rtc":{const num=String(j.to||""),pp=j.p;if(!pp||typeof pp!=="object")return[400,{}];
     if(pp.t==="rtc-offer"){if(!this.online(num))return[409,{ok:false,reason:"offline"}];journal("call","Appel Nova OS Support → "+num,num)}
     return[200,{ok:this.push(num,{from:"support",fromName:"Nova OS — Support",p:pp},false)}]}
-   case"/api/admin/publish":case"/api/admin/version/delete":return[400,{reason:"Sur GitHub Pages, les mises à jour se publient en remplaçant nova-phone/index.html dans le dépôt GitHub"}]}
+   case"/api/admin/publish":{const fd=body;if(!(fd instanceof FormData))return[400,{reason:"Aucun fichier"}];const f=fd.get("file"),nom=String(fd.get("name")||"").trim(),kind=fd.get("kind")==="importante"?"importante":"facultative",notes=String(fd.get("notes")||"").slice(0,1500);
+    if(!f||!f.text)return[400,{reason:"Aucun fichier"}];if(!/^[\w .()\-+À-ÿ]{1,40}$/.test(nom))return[400,{reason:"Nom de version invalide"}];
+    if(D.versions.some(v=>v.name===nom)||Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Cette version existe déjà"}];
+    const html=await f.text();if(!/<html/i.test(html.slice(0,5000)))return[400,{reason:"Ce fichier n'est pas une page HTML"}];if(!/NovaUpd|novaphone-os/.test(html))return[400,{reason:"Ce fichier n'est pas un téléphone Nova compatible avec les mises à jour"}];
+    await FS.put("v:"+nom,html);const v={name:nom,kind,notes,ts:now(),sha:await sha(html),size:html.length};D.versions.push(v);save();
+    const ev={admin:{type:"update",name:v.name,kind,notes,ts:v.ts}};Object.keys(this.conns).forEach(n=>this.push(n,ev,false));
+    journal("update","Mise à jour « "+nom+" » publiée ("+kind+")");return[200,{ok:true,version:{name:v.name,kind,notes,ts:v.ts}}]}
+   case"/api/admin/version/delete":{const nom=String(j.name||""),L=this.latest();if(!D.versions.some(v=>v.name===nom))return[404,{reason:"Version introuvable"}];if(L&&L.name===nom&&D.versions.length===1&&Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Des téléphones utilisent encore cette version"}];
+    if(Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Des téléphones utilisent encore cette version"}];
+    D.versions=D.versions.filter(v=>v.name!==nom);FS.del("v:"+nom).catch(()=>{});journal("update","Version « "+nom+" » supprimée par l'admin");save();return[200,{ok:true}]}}
   return[404,{reason:"introuvable"}]}};
 window.NovaHub=H;
 /* fetch("/api/…") → traité par le hub */
 const _fetch=window.fetch.bind(window);
 window.fetch=async(url,opt={})=>{const s=String(url);if(!/(^|\/)api\//.test(s)||/^https?:\/\//.test(s)&&!s.startsWith(location.origin))return _fetch(url,opt);
- let body=null;if(opt.body&&typeof opt.body==="string"){try{body=JSON.parse(opt.body)}catch(e){}}
+ let body=null;if(opt.body&&typeof opt.body==="string"){try{body=JSON.parse(opt.body)}catch(e){}}else if(opt.body instanceof FormData)body=opt.body;
  const hd=opt.headers||{};const code=hd["X-Nova-Admin"]||(hd.get&&hd.get("X-Nova-Admin"))||"";
  const [st,j]=await H.route((opt.method||"GET").toUpperCase(),s,body,code);return new Response(JSON.stringify(j),{status:st,headers:{"Content-Type":"application/json"}})};
 /* EventSource("/api/admin/events") → flux local du hub */
@@ -510,7 +536,7 @@ $("#uPub").onclick=async()=>{if(!upFile)return toast("Glissez d'abord le nouvel 
  try{const r=await fetch("/api/admin/publish",{method:"POST",headers:{"X-Nova-Admin":CODE},body:fd});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.reason||r.status);toast("Mise à jour « "+nm+" » publiée ✓");upFile=null;$("#uName").value="";$("#uNotes").value="";const d=$("#drop");d.classList.remove("ok");d.innerHTML='<b>Glissez le nouvel index.html ici</b>ou touchez pour choisir le fichier<input type="file" id="uFile" accept=".html,text/html" hidden>';$("#uFile").onchange=e=>setFile(e.target.files[0]);refresh()}
  catch(e){toast("Erreur : "+e.message)}$("#uPub").disabled=false;$("#uPub").textContent="⬆️ Publier la mise à jour"};
 function renderVers(){const V=(DATA.versions||[]).slice().reverse(),last=DATA.latest&&DATA.latest.name,tot=DATA.devices.length;
- $("#uVers").innerHTML=V.map(v=>{const n=(v.phones||[]).length,cur=v.name===last;return `<div class="ver"><div class="vi">${cur?"🆕":"📦"}</div><div class="tx"><b>${esc(v.name)}</b> ${cur?'<span class="tag ok">Actuelle</span>':'<span class="tag w">Ancienne</span>'} <span class="tag">${v.kind==="importante"?"🔴 Importante":"🔵 Facultative"}</span><small>versions/${esc(v.name)}/index.html · ${v.ts>1e9?"publiée "+ago(v.ts):"version d'origine"}</small><small>${n}/${tot} téléphone(s) : ${(v.phones||[]).map(x=>esc(nameOf(x))).join(", ")||"aucun"}</small>${cur&&tot?`<div class="bar"><i style="width:${n/tot*100}%"></i></div>`:""}</div>${!cur&&!n?`<button class="btn red" data-del="${esc(v.name)}">Supprimer</button>`:""}</div>`}).join("")||'<div class="empty">Aucune version</div>';
+ $("#uVers").innerHTML=V.map(v=>{const n=(v.phones||[]).length,cur=v.name===last;return `<div class="ver"><div class="vi">${cur?"🆕":"📦"}</div><div class="tx"><b>${esc(v.name)}</b> ${cur?'<span class="tag ok">Actuelle</span>':'<span class="tag w">Ancienne</span>'} <span class="tag">${v.kind==="importante"?"🔴 Importante":"🔵 Facultative"}</span><small>${v.ts>1e9?"publiée "+ago(v.ts):"version d'origine"}</small><small>${n}/${tot} téléphone(s) : ${(v.phones||[]).map(x=>esc(nameOf(x))).join(", ")||"aucun"}</small>${cur&&tot?`<div class="bar"><i style="width:${n/tot*100}%"></i></div>`:""}</div>${!cur&&!n?`<button class="btn red" data-del="${esc(v.name)}">Supprimer</button>`:""}</div>`}).join("")||'<div class="empty">Aucune version</div>';
  $$("[data-del]").forEach(b=>b.onclick=async()=>{if(!await confirmBox("Supprimer « "+b.dataset.del+" » ?","Le dossier de cette version sera supprimé.","Supprimer"))return;try{await api("/api/admin/version/delete",{name:b.dataset.del});toast("Version supprimée");refresh()}catch(e){toast("Erreur : "+e.message)}})}
 
 /* ---------- flux temps réel de la console (support + appels) ---------- */

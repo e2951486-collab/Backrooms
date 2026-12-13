@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>
+/* Nova OS : si la console a installé une version plus récente, on démarre dessus */
+window.NOVA_FILE={name:"Nova 1.4",ts:1797170661557};
+(function(){try{if(window.NOVA_BUILD)return;var m=JSON.parse(localStorage.getItem("nova.osUpd")||"null"),h=localStorage.getItem("nova.osHtml"),k=+(localStorage.getItem("nova.osTry")||0);
+ if(location.hash==="#reset-os"||!m||!m.ts||m.ts<=window.NOVA_FILE.ts||!h||h.indexOf("<head>")<0||k>=3){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
+ localStorage.setItem("nova.osTry",k+1);
+ document.write(h.replace("<head>","<head><script>window.NOVA_BUILD="+JSON.stringify(m.name)+";window.NOVA_STORED=1;<\/script>")+'<plaintext style="display:none">')}catch(e){}})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -1078,6 +1086,27 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .gx-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin:6px 0 3px;overflow:hidden}.gx-bar i{display:block;height:100%;background:linear-gradient(90deg,#4f8bff,#2ecc71)}
 .gx-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gx-stats div{background:rgba(255,255,255,.07);border-radius:14px;padding:10px;font-size:12px;opacity:.85;text-align:center}.gx-stats b{display:block;font-size:20px}
 .gx-help p{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px;margin:0 0 8px;font-size:14px;line-height:1.5}
+
+/* ================= V10 : NOVA DASH / NOVA TURBO ================= */
+.ng{position:relative;flex:1;overflow:hidden;background:#000;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.ng canvas{position:absolute;inset:0;display:block;touch-action:none}
+.ng-ui{position:absolute;inset:0;pointer-events:none;display:flex;z-index:2}
+.ng-ui>*{pointer-events:auto}
+.nd-pz{position:absolute;right:12px;top:52px;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:13px}
+.nd-menu,.nt-menu{margin:auto;width:100%;max-width:420px;padding:24px 18px;text-align:center;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.55))}
+.nd-logo{font-size:44px;font-weight:900;line-height:.95;letter-spacing:4px;text-shadow:0 0 24px rgba(0,212,255,.8)}.nd-logo b{color:#ffd43b;font-size:52px}
+.nd-lv{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+.nd-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;text-align:left;padding:12px 16px;border-radius:18px;background:rgba(0,0,0,.45);border:2px solid var(--c);color:#fff}
+.nd-card span{grid-row:span 3;font-size:20px}.nd-card b{font-size:17px}.nd-card small{opacity:.7;font-size:12px}.nd-card i{grid-column:2/4;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.nd-card em{display:block;height:100%;background:#7dff8e}
+.nd-h{font-size:12.5px;opacity:.75;margin-top:16px;line-height:1.5}
+.nd-box{margin:auto;width:86%;max-width:340px;padding:24px 18px;border-radius:24px;background:rgba(10,10,30,.88);text-align:center;display:flex;flex-direction:column;gap:10px;animation:fadeIn .25s}
+.nd-t{font-size:24px;font-weight:900}.nd-box p{margin:0;opacity:.8}
+.nd-b{height:50px;border-radius:25px;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:16px}
+.nd-b.pri{background:linear-gradient(90deg,#00d4ff,#7a2bff);box-shadow:0 8px 24px rgba(122,43,255,.45)}
+.nt-logo{font-size:40px;font-weight:900;font-style:italic;letter-spacing:2px;text-shadow:0 4px 0 #b3123d,0 0 30px rgba(255,90,60,.8)}.nt-logo b{color:#ffd43b}
+.nt-menu .nd-b{width:100%;margin-top:18px}.nt-menu .nd-b.pri{background:linear-gradient(90deg,#ff7a18,#d4145a)}
+.nt-pads{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 14px;pointer-events:none;opacity:.55;font-weight:900}
+.nt-pads span{background:rgba(0,0,0,.35);border-radius:14px;padding:8px 14px;font-size:14px}
 
 </style>
 </head>
@@ -3846,6 +3875,244 @@ const _typV9=NovaMsg.typing.bind(NovaMsg);NovaMsg.typing=function(cid){if(String
 const _sendV9=NovaNet.send;NovaNet.send=function(num,obj){if(num==="support"&&this.mode!=="server")return Hub.send({t:"rtc",p:obj})?Promise.resolve(true):Promise.reject(new Error("offline"));return _sendV9.call(this,num,obj)};
 const _flushV9=BigMsg.flush.bind(BigMsg);BigMsg.flush=function(){if(NovaNet.mode==="server")return _flushV9();if(!S.myNum)return;const L=store.get("bigacks",[]);const left=L.filter(id=>!Hub.send({t:"ack-big",id}));store.set("bigacks",left)};
 const _beatV9=NovaSrv.beat.bind(NovaSrv);NovaSrv.beat=function(){if(NovaNet.mode!=="server")return Hub.beat();return _beatV9()};
+
+/* lancement : voir la fin du module V10 */
+
+</script>
+<script>
+"use strict";
+
+/* ==========================================================================
+   NOVA PHONE — V10 : jeux « Nova Dash » (plateformes rythmées) et
+   « Nova Turbo » (course en 3D), à installer depuis le Nova Store
+   ========================================================================== */
+STORE_APPS.dash={name:"Nova Dash",cat:"Jeux",size:8.2,rate:4.8,dl:"5 M+",bg:"linear-gradient(145deg,#00d4ff,#7a2bff)",
+ svg:'<svg viewBox="0 0 24 24"><rect x="5" y="7" width="10" height="10" rx="1.5" fill="#ffd43b" stroke="#fff" stroke-width="1.4"/><rect x="8" y="10" width="4" height="4" fill="#00d4ff"/><path d="M15 19l3-6 3 6z" fill="#fff"/></svg>',
+ desc:"Un jeu de plateformes rythmé : votre cube avance tout seul en musique, touchez l'écran pour sauter par-dessus les pics, rebondissez sur les tremplins et atteignez 100 %. 3 niveaux, du facile à l'infernal."};
+STORE_APPS.turbo={name:"Nova Turbo",cat:"Jeux",size:12.6,rate:4.7,dl:"5 M+",bg:"linear-gradient(145deg,#ff7a18,#d4145a)",
+ svg:'<svg viewBox="0 0 24 24"><path d="M9 4h6l5 16H4z" fill="#3a3f4b"/><path d="M12 6v2M12 10v2.5M12 15v3" stroke="#fff" stroke-width="1.3"/><rect x="8.5" y="14.5" width="7" height="4" rx="1.2" fill="#ff2d55"/><rect x="9.5" y="15.3" width="5" height="1.4" rx=".5" fill="#9be7ff"/></svg>',
+ desc:"Course arcade en 3D : virages, montées, descentes et circulation. Battez la montre, dépassez les voitures et franchissez les points de contrôle avant la fin du temps."};
+ICON_DEF.dash=["#16c8ff","#6a1fe0",`<rect x="15" y="17" width="24" height="24" rx="4" fill="#ffd43b" stroke="#fff" stroke-width="3"/><rect x="22" y="24" width="10" height="10" rx="1.5" fill="#16a0ff"/><path d="M36 46l7-13 7 13z" fill="#fff"/><path d="M9 46h42" stroke="rgba(255,255,255,.7)" stroke-width="2.5"/>`];
+ICON_DEF.turbo=["#ff8a2b","#c8104e",`<path d="M23 9h14l13 41H10z" fill="#2c303a"/><path d="M30 12v5M30 21v6M30 31v7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><rect x="20" y="36" width="20" height="11" rx="3" fill="#ff2d55"/><rect x="23" y="38" width="14" height="4" rx="1.2" fill="#9be7ff"/><circle cx="21" cy="48" r="2.6" fill="#111"/><circle cx="39" cy="48" r="2.6" fill="#111"/>`];
+
+/* petit utilitaire commun : canvas qui remplit l'appli */
+function gameCanvas(body,cls){body.innerHTML=`<div class="ng ${cls}"><canvas></canvas><div class="ng-ui"></div></div>`;const R=$(".ng",body),cv=$("canvas",R),g=cv.getContext("2d");
+ const o={R,cv,g,ui:$(".ng-ui",R),W:360,H:640};const fit=()=>{const w=R.clientWidth,h=R.clientHeight;if(!w||!h)return;const d=Math.min(2,devicePixelRatio||1);o.W=w;o.H=h;cv.width=w*d;cv.height=h*d;cv.style.width=w+"px";cv.style.height=h+"px";g.setTransform(d,0,0,d,0,0);o.onfit&&o.onfit()};
+ o.ro=new ResizeObserver(fit);o.ro.observe(R);fit();setTimeout(fit,450);return o}
+const gsfx=(f,d,type,v,slide)=>{if(S.ring!=="sound"||!SND.ensure())return;const c=SND.ctx,t=c.currentTime,o=c.createOscillator(),gn=c.createGain();o.type=type||"square";o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),t+d);gn.gain.setValueAtTime(v||.06,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn);gn.connect(SND.master);o.start(t);o.stop(t+d+.02)};
+const gnoise=(len,v,freq)=>{if(S.ring!=="sound"||!SND.ensure())return;const c=SND.ctx,b=c.createBuffer(1,c.sampleRate*len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=c.createBufferSource(),f=c.createBiquadFilter(),gn=c.createGain();f.type="lowpass";f.frequency.value=freq||1200;gn.gain.value=v||.2;s.buffer=b;s.connect(f);f.connect(gn);gn.connect(SND.master);s.start()};
+
+/* ============================== NOVA DASH ============================== */
+APPS.dash={full:true,nohead:true,dark:true,render(body){
+ const X=gameCanvas(body,"nd"),{g,cv,ui}=X;
+ /* motifs : 4 lignes (haut → sol). ^ pic, # bloc, p tremplin, o orbe, _ vide, v pic à l'envers */
+ const PAT={
+  run:["____","____","____","____"],spike:["____","____","____","__^_"],spike2:["_____","_____","_____","__^^_"],spike3:["______","______","______","__^^^_"],
+  step:["______","______","____##","__##__"],stair:["_______","_____##","___##__","_##____"],
+  tower:["_____","__#__","__#__","^_#_^"],pad:["________","________","________","_p___^^_"],
+  orb:["_______","___o___","_______","__^^^__"],gap:["_______","_______","_______","_#___#_"],
+  plat:["__________","__________","___####___","_^^^^^^^^_"],blockspike:["_______","____^__","__###__","_______"],
+  orb2:["__________","__o___o___","__________","_^^^^^^^^_"],padtower:["_________","_____#___","_____#___","__p__#_^^"]};
+ const LV=[{name:"Envol",col:"#2f7bff",speed:9.5,seq:"run spike run spike run spike2 run step run spike run gap run spike2 run pad run stair run spike2 run orb run plat run spike run spike2 run step run spike3 run"},
+  {name:"Pulsation",col:"#b02fff",speed:10.5,seq:"run spike2 spike step spike2 gap pad stair spike3 orb run tower spike2 blockspike run plat spike3 padtower orb run stair spike3 gap orb2 run tower spike3 blockspike plat run"},
+  {name:"Infernal",col:"#ff2f55",speed:11.8,seq:"run spike3 tower spike3 orb2 blockspike spike3 padtower plat stair spike3 orb2 tower gap spike3 blockspike padtower orb2 plat spike3 tower stair spike3 orb2 padtower plat run"}];
+ const build=l=>{const cells=[];let x=8;for(const k of l.seq.split(" ")){const p=PAT[k];for(let c=0;c<p[0].length;c++){for(let r=0;r<4;r++){const ch=p[r][c];if(ch!=="_")cells.push({x:x+c,y:3-r,t:ch})}}x+=p[0].length}return{cells,len:x+6}};
+ let st="menu",lvl=0,L=null,P=null,cam=0,att=1,raf=0,last=0,parts=[],hold=false,shake=0,beatT=0,musicOn=false,dead=0;
+ const best=()=>store.get("app.dash.best",[0,0,0]),setBest=(i,v)=>{const b=best();if(v>b[i]){b[i]=v;store.set("app.dash.best",b)}};
+ const U=()=>Math.min(X.H/9,X.W/8.5); // taille d'une case
+ const reset=()=>{L=build(LV[lvl]);P={x:2,y:0,vy:0,rot:0,ground:true};cam=0;parts=[];dead=0;beatT=0};
+ const jumpV=15.5,grav=52;
+ const die=()=>{if(dead)return;dead=.9;shake=10;gnoise(.5,.35,900);Vib.run(120,true);for(let i=0;i<26;i++){const a=Math.random()*7,v=Math.random()*9+2;parts.push({x:P.x+.5,y:P.y+.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.8})}setBest(lvl,Math.min(99,Math.floor(P.x/L.len*100)))};
+ const win=()=>{st="win";setBest(lvl,100);gsfx(523,.15,"square",.08);setTimeout(()=>gsfx(659,.15,"square",.08),150);setTimeout(()=>gsfx(784,.4,"square",.08),300);Vib.run([60,60,120],true);
+  ui.innerHTML=`<div class="nd-box"><div class="nd-t">Niveau terminé ! 🎉</div><p>${LV[lvl].name} · ${att} essai${att>1?"s":""}</p><button class="nd-b pri tap" data-a="next">${lvl<2?"Niveau suivant ▶":"Rejouer"}</button><button class="nd-b tap" data-a="menu">Menu</button></div>`;bind()};
+ const solid=(cx,cy)=>L.cells.find(c=>c.x===cx&&c.y===cy&&c.t==="#");
+ const update=dt=>{if(dead){dead-=dt;parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=20*dt;p.l-=dt});if(dead<=0){att++;reset()}return}
+  const sp=LV[lvl].speed;P.x+=sp*dt;
+  // musique : un temps par case parcourue ×2
+  beatT-=dt;if(beatT<=0){beatT=60/128/2;musicStep()}
+  P.vy-=grav*dt;const ny=P.y+P.vy*dt;let landed=false;
+  if(P.vy<=0){if(ny<=0){P.y=0;landed=true}else{const x0=Math.floor(P.x+.08),x1=Math.floor(P.x+.92);for(const cx of [x0,x1]){const b=solid(cx,Math.floor(ny));if(b&&P.y>=b.y+1-.05){P.y=b.y+1;landed=true;break}}}}
+  if(!landed){P.y=ny;P.ground=false}else{P.vy=0;if(!P.ground){P.rot=Math.round(P.rot/(Math.PI/2))*(Math.PI/2)}P.ground=true}
+  if(!P.ground)P.rot+=dt*7.2;
+  if(P.ground&&hold){P.vy=jumpV;P.ground=false;gsfx(880,.06,"square",.03,1200)}
+  for(const c of L.cells){if(c.x>P.x+2||c.x<P.x-2)continue;const ox=P.x+.5-(c.x+.5),oy=P.y+.5-(c.y+.5);
+   if(c.t==="#"){if(Math.abs(ox)<.92&&Math.abs(oy)<.88&&!(P.y>=c.y+1-.06))return die()}
+   else if(c.t==="^"){if(Math.abs(ox)<.45&&P.y<c.y+.6)return die()}
+   else if(c.t==="p"){if(Math.abs(ox)<.6&&P.y<c.y+.3&&P.vy<=0){P.vy=jumpV*1.45;P.ground=false;gsfx(600,.2,"sine",.08,1400);for(let i=0;i<8;i++)parts.push({x:c.x+.5,y:c.y+.2,vx:(Math.random()-.5)*4,vy:Math.random()*6,l:.4,c:"#ffd43b"})}}
+   else if(c.t==="o"){if(Math.abs(ox)<.9&&Math.abs(oy)<.9&&tapped&&!c.used){c.used=1;P.vy=jumpV*1.1;P.ground=false;gsfx(1000,.15,"sine",.08,1600)}}}
+  tapped=false;cam=P.x-2.6;
+  if(P.ground&&Math.random()<.5)parts.push({x:P.x,y:P.y,vx:-2-Math.random()*2,vy:Math.random()*2,l:.3,c:LV[lvl].col});
+  parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=10*dt;p.l-=dt});parts=parts.filter(p=>p.l>0);
+  if(P.x>=L.len-3)win()};
+ let step8=0;const musicStep=()=>{if(S.ring!=="sound"||!SND.ensure())return;const c=SND.ctx,t=c.currentTime;const s=step8++%16;
+  if(s%4===0){const o=c.createOscillator(),gn=c.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);gn.gain.setValueAtTime(.35,t);gn.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(gn);gn.connect(SND.master);o.start(t);o.stop(t+.2)}
+  if(s%4===2)gnoise(.05,.06,6000);const bass=[55,55,65.4,73.4][Math.floor(s/4)%4];if(s%2===0)SND.tone(bass*(lvl+1>2?1.5:1),t,.18,"sawtooth",.05);if(s%8===6)SND.tone(bass*4,t,.1,"square",.03)};
+ const draw=()=>{const W=X.W,H=X.H,u=U(),gy=H*.72,col=LV[lvl].col;g.save();if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9}
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,col);bg.addColorStop(1,"#0a0a1e");g.fillStyle=bg;g.fillRect(-20,-20,W+40,H+40);
+  g.globalAlpha=.12;g.fillStyle="#fff";for(let i=0;i<8;i++){const s=u*(1.5+i%3),x=((i*173-cam*u*.3)%(W+s*2)+W+s*2)%(W+s*2)-s;g.fillRect(x,H*.15+(i*67)%(H*.4),s,s)}g.globalAlpha=1;
+  const sx=x=>(x-cam)*u,sy=y=>gy-(y+1)*u;
+  g.fillStyle="#0b0b22";g.fillRect(0,gy,W,H-gy);g.fillStyle=col;g.fillRect(0,gy,W,3);g.globalAlpha=.25;for(let x=-((cam*u)%u);x<W;x+=u)g.fillRect(x,gy+3,1,H-gy);g.globalAlpha=1;
+  if(L){for(const c of L.cells){const X0=sx(c.x);if(X0<-u||X0>W+u)continue;const Y0=sy(c.y);
+    if(c.t==="#"){g.fillStyle="#111133";g.fillRect(X0,Y0,u,u);g.strokeStyle=col;g.lineWidth=2;g.strokeRect(X0+1,Y0+1,u-2,u-2);g.strokeStyle="rgba(255,255,255,.25)";g.strokeRect(X0+u*.25,Y0+u*.25,u*.5,u*.5)}
+    else if(c.t==="^"){g.fillStyle="#fff";g.beginPath();g.moveTo(X0+u*.1,Y0+u);g.lineTo(X0+u/2,Y0+u*.1);g.lineTo(X0+u*.9,Y0+u);g.fill();g.fillStyle="#111133";g.beginPath();g.moveTo(X0+u*.25,Y0+u);g.lineTo(X0+u/2,Y0+u*.42);g.lineTo(X0+u*.75,Y0+u);g.fill()}
+    else if(c.t==="p"){g.fillStyle="#ffd43b";g.shadowColor="#ffd43b";g.shadowBlur=12;g.beginPath();g.ellipse(X0+u/2,Y0+u*.9,u*.45,u*.14,0,Math.PI,0);g.fill();g.shadowBlur=0}
+    else if(c.t==="o"){g.strokeStyle=c.used?"rgba(255,255,255,.3)":"#ffd43b";g.lineWidth=3;g.shadowColor="#ffd43b";g.shadowBlur=c.used?0:16;g.beginPath();g.arc(X0+u/2,Y0+u/2,u*.32+Math.sin(performance.now()/120)*2,0,7);g.stroke();g.shadowBlur=0}}
+   g.fillStyle="rgba(255,255,255,.9)";g.fillRect(sx(L.len-3),0,4,gy);
+   parts.forEach(p=>{g.globalAlpha=Math.max(0,p.l*2);g.fillStyle=p.c||"#ffd43b";g.fillRect(sx(p.x),gy-(p.y)*u-u*.15,u*.18,u*.18)});g.globalAlpha=1;
+   if(!dead){g.save();g.translate(sx(P.x)+u/2,sy(P.y)+u/2);g.rotate(P.rot);g.shadowColor="#ffd43b";g.shadowBlur=14;g.fillStyle="#ffd43b";g.fillRect(-u/2,-u/2,u,u);g.shadowBlur=0;g.strokeStyle="#fff";g.lineWidth=2.5;g.strokeRect(-u/2+1,-u/2+1,u-2,u-2);g.fillStyle=col;g.fillRect(-u*.22,-u*.22,u*.44,u*.44);g.fillStyle="#fff";g.fillRect(-u*.12,-u*.12,u*.08,u*.12);g.fillRect(u*.06,-u*.12,u*.08,u*.12);g.restore()}
+   if(st==="play"||st==="win"){const pc=Math.min(100,Math.floor(P.x/L.len*100));g.fillStyle="rgba(0,0,0,.35)";g.fillRect(W*.2,14,W*.6,10);g.fillStyle="#7dff8e";g.fillRect(W*.2,14,W*.6*pc/100,10);g.fillStyle="#fff";g.font="bold 13px sans-serif";g.textAlign="center";g.fillText(pc+" %",W/2,42);g.textAlign="left";g.fillText("Essai "+att,14,22)}}
+  g.restore()};
+ let tapped=false;
+ const loop=t=>{raf=requestAnimationFrame(loop);const dt=Math.min(.033,(t-(last||t))/1000);last=t;if(st==="play"){if(document.hidden||Lock.locked||App.current?.id!=="dash")return pause();update(dt)}else if(st==="menu"){cam+=dt*3}draw()};
+ const down=e=>{if(st!=="play")return;e.preventDefault();hold=true;tapped=true};const up=()=>hold=false;
+ cv.addEventListener("pointerdown",down);addEventListener("pointerup",up);addEventListener("pointercancel",up);
+ const kd=e=>{if(e.code==="Space"||e.key==="ArrowUp"){e.type==="keydown"?(hold=true,tapped=true):hold=false;e.preventDefault()}if(e.key==="Escape"&&e.type==="keydown")st==="play"?pause():null};addEventListener("keydown",kd);addEventListener("keyup",kd);
+ const menu=()=>{st="menu";L=build(LV[0]);P={x:-99,y:0};const b=best();
+  ui.innerHTML=`<div class="nd-menu"><div class="nd-logo">NOVA<br><b>DASH</b></div><div class="nd-lv">${LV.map((l,i)=>`<button class="nd-card tap" data-l="${i}" style="--c:${l.col}"><span>${["⭐","⭐⭐","💀"][i]}</span><b>${l.name}</b><small>${["Facile","Normal","Infernal"][i]}</small><i><em style="width:${b[i]}%"></em></i><small>Meilleur : ${b[i]} %</small></button>`).join("")}</div><p class="nd-h">Touchez l'écran pour sauter · restez appuyé pour enchaîner · touchez dans les anneaux jaunes pour un double saut</p></div>`;
+  $$("[data-l]",ui).forEach(x=>x.onclick=()=>{SND.ensure();lvl=+x.dataset.l;att=1;reset();ui.innerHTML='<button class="nd-pz tap" data-a="pause">❚❚</button>';bind();st="play";last=0});};
+ const pause=()=>{if(st!=="play")return;st="pause";hold=false;ui.innerHTML=`<div class="nd-box"><div class="nd-t">Pause</div><p>${LV[lvl].name} · ${Math.floor(P.x/L.len*100)} %</p><button class="nd-b pri tap" data-a="resume">▶ Reprendre</button><button class="nd-b tap" data-a="restart">↻ Recommencer</button><button class="nd-b tap" data-a="menu">Menu</button></div>`;bind()};
+ const bind=()=>$$("[data-a]",ui).forEach(b=>b.onclick=()=>{({pause,menu,resume:()=>{ui.innerHTML='<button class="nd-pz tap" data-a="pause">❚❚</button>';bind();st="play";last=0},restart:()=>{att++;reset();ui.innerHTML='<button class="nd-pz tap" data-a="pause">❚❚</button>';bind();st="play";last=0},next:()=>{if(lvl<2)lvl++;att=1;reset();ui.innerHTML='<button class="nd-pz tap" data-a="pause">❚❚</button>';bind();st="play";last=0}})[b.dataset.a]()});
+ menu();raf=requestAnimationFrame(loop);
+ return{destroy(){cancelAnimationFrame(raf);X.ro.disconnect();removeEventListener("pointerup",up);removeEventListener("pointercancel",up);removeEventListener("keydown",kd);removeEventListener("keyup",kd)}}}};
+
+/* ============================== NOVA TURBO (pseudo-3D) ============================== */
+APPS.turbo={full:true,nohead:true,dark:true,render(body){
+ const X=gameCanvas(body,"nt"),{g,cv,ui}=X;
+ const SEG=200,RW=2000,LANES=3,DRAW=180,CAMH=1000,FOV=100,camD=1/Math.tan(FOV/2*Math.PI/180),MAXS=SEG*60,ACC=MAXS/5,BRK=-MAXS,DEC=-MAXS/5,OFFD=-MAXS/2,OFFL=MAXS/4,CENT=.3;
+ let segs=[],trackLen=0,cars=[],pos=0,speed=0,px=0,steer=0,raf=0,last=0,st="menu",time=0,score=0,lap=1,lapT=0,bestLap=store.get("app.turbo.lap",0),hi=store.get("app.turbo.hi",0),shake=0,bumpT=0,cp=0,msgT=0,msg="",skyX=0;
+ const ease=(a,b,p)=>a+(b-a)*((-Math.cos(p*Math.PI)/2)+.5),lastY=()=>segs.length?segs[segs.length-1].p2.y:0;
+ const add=(curve,y)=>{const n=segs.length;segs.push({i:n,p1:{y:lastY(),z:n*SEG},p2:{y,z:(n+1)*SEG},curve,sprites:[],col:Math.floor(n/3)%2})};
+ const road=(e,h,l,c,y)=>{const sy=lastY(),ey=sy+y*SEG,t=e+h+l;for(let i=0;i<e;i++)add(ease(0,c,i/e),ease(sy,ey,i/t));for(let i=0;i<h;i++)add(c,ease(sy,ey,(e+i)/t));for(let i=0;i<l;i++)add(ease(c,0,i/l),ease(sy,ey,(e+h+i)/t))};
+ const build=()=>{segs=[];road(25,25,25,0,0);road(50,50,50,0,20);road(50,50,50,-4,0);road(50,50,50,0,-30);road(50,50,50,5,40);road(25,25,25,0,0);road(50,50,50,-6,-20);road(50,50,50,3,30);road(50,30,50,-3,-40);road(50,50,50,6,0);road(50,50,50,0,20);road(80,50,80,-5,-20);road(50,50,50,0,0);
+  trackLen=segs.length*SEG;segs[2].start=1;[Math.floor(segs.length/2)].forEach(i=>segs[i].cp=1);
+  for(let i=10;i<segs.length;i+=4+Math.floor(Math.random()*4)){const side=Math.random()<.5?-1:1;segs[i].sprites.push({k:pick(["tree","tree","pine","rock","sign","bush"]),off:side*(1.25+Math.random()*1.6)})}
+  for(let i=20;i<segs.length;i+=60)segs[i].sprites.push({k:"bill",off:-1.4},{k:"bill",off:1.4});
+  cars=[];for(let i=0;i<45;i++){const z=Math.floor(Math.random()*segs.length)*SEG;cars.push({z,off:(Math.random()*2-1)*.7,sp:MAXS/4+Math.random()*MAXS/3,col:pick(["#2f7bff","#ffd43b","#2ecc71","#ffffff","#9b5cff","#ff8a00"]),w:.32})}};
+ const seg=z=>segs[Math.floor(z/SEG)%segs.length];
+ const proj=(p,cx,cy,cz,W,H)=>{const tx=(p.x||0)-cx,ty=(p.y||0)-cy,tz=p.z-cz;p.s=camD/tz;p.X=Math.round(W/2+p.s*tx*W/2);p.Y=Math.round(H/2-p.s*ty*H/2);p.Wd=Math.round(p.s*RW*W/2)};
+ const poly=(x1,y1,x2,y2,x3,y3,x4,y4,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineTo(x3,y3);g.lineTo(x4,y4);g.fill()};
+ const drawSprite=(k,x,y,sc,clipY)=>{const s=sc;if(s<1.5)return;g.save();if(clipY)g.beginPath(),g.rect(-9e3,-9e3,2e4,clipY+9e3),g.clip();
+  if(k==="tree"){g.fillStyle="#5b3a1e";g.fillRect(x-s*.06,y-s*.5,s*.12,s*.5);g.fillStyle="#1e8a3c";g.beginPath();g.arc(x,y-s*.65,s*.32,0,7);g.fill();g.fillStyle="#27a84a";g.beginPath();g.arc(x-s*.1,y-s*.75,s*.2,0,7);g.fill()}
+  else if(k==="pine"){g.fillStyle="#5b3a1e";g.fillRect(x-s*.05,y-s*.25,s*.1,s*.25);g.fillStyle="#13623a";for(let i=0;i<3;i++){g.beginPath();g.moveTo(x-s*(.32-i*.07),y-s*(.2+i*.28));g.lineTo(x,y-s*(.62+i*.28));g.lineTo(x+s*(.32-i*.07),y-s*(.2+i*.28));g.fill()}}
+  else if(k==="rock"){g.fillStyle="#7d7f86";g.beginPath();g.ellipse(x,y-s*.12,s*.25,s*.14,0,Math.PI,0);g.fill()}
+  else if(k==="bush"){g.fillStyle="#2b9b48";g.beginPath();g.arc(x-s*.12,y-s*.1,s*.14,0,7);g.arc(x+s*.1,y-s*.12,s*.16,0,7);g.fill()}
+  else if(k==="sign"){g.fillStyle="#bbb";g.fillRect(x-s*.02,y-s*.45,s*.04,s*.45);g.fillStyle="#ffd43b";g.beginPath();g.moveTo(x,y-s*.65);g.lineTo(x+s*.16,y-s*.48);g.lineTo(x,y-s*.31);g.lineTo(x-s*.16,y-s*.48);g.fill();g.fillStyle="#111";g.font=`bold ${s*.14}px sans-serif`;g.textAlign="center";g.fillText("!",x,y-s*.43)}
+  else if(k==="bill"){g.fillStyle="#444";g.fillRect(x-s*.5,y-s*.5,s*.05,s*.5);g.fillRect(x+s*.45,y-s*.5,s*.05,s*.5);g.fillStyle="#ff2d55";g.fillRect(x-s*.55,y-s*.95,s*1.1,s*.48);g.fillStyle="#fff";g.font=`900 ${s*.2}px sans-serif`;g.textAlign="center";g.fillText("NOVA",x,y-s*.64)}
+  else if(k==="cp"){g.fillStyle="#fff";g.fillRect(x-s*1.4,y-s*.9,s*.06,s*.9);g.fillRect(x+s*1.34,y-s*.9,s*.06,s*.9);g.fillStyle="#2ecc71";g.fillRect(x-s*1.4,y-s*1.05,s*2.8,s*.2);g.fillStyle="#fff";g.font=`900 ${s*.14}px sans-serif`;g.textAlign="center";g.fillText("CONTRÔLE",x,y-s*.9)}
+  g.restore()};
+ const drawCar=(x,y,w,col,tilt,me)=>{const h=w*.48;g.save();g.translate(x,y);if(tilt)g.rotate(tilt*.04);g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.ellipse(0,0,w*.55,h*.12,0,0,7);g.fill();
+  g.fillStyle="#111";g.fillRect(-w*.48,-h*.32,w*.16,h*.32);g.fillRect(w*.32,-h*.32,w*.16,h*.32);
+  g.fillStyle=col;g.beginPath();g.moveTo(-w*.5,-h*.25);g.lineTo(-w*.46,-h*.62);g.lineTo(w*.46,-h*.62);g.lineTo(w*.5,-h*.25);g.closePath();g.fill();
+  g.beginPath();g.moveTo(-w*.34,-h*.62);g.lineTo(-w*.26,-h*.98);g.lineTo(w*.26,-h*.98);g.lineTo(w*.34,-h*.62);g.fill();g.fillStyle="#9be7ff";g.beginPath();g.moveTo(-w*.28,-h*.66);g.lineTo(-w*.22,-h*.92);g.lineTo(w*.22,-h*.92);g.lineTo(w*.28,-h*.66);g.fill();
+  g.fillStyle=me&&braking?"#ff1a1a":"#ff5a5a";g.fillRect(-w*.44,-h*.52,w*.16,h*.12);g.fillRect(w*.28,-h*.52,w*.16,h*.12);g.fillStyle="#222";g.fillRect(-w*.18,-h*.42,w*.36,h*.12);if(me){g.fillStyle="#fff";g.font=`900 ${h*.13}px sans-serif`;g.textAlign="center";g.fillText("NOVA",0,-h*.32)}g.restore()};
+ let braking=false,keys={},touch={l:false,r:false,b:false};
+ const update=dt=>{const s=seg(pos+CAMH*.0+SEG*2)||segs[0],sp=speed/MAXS;
+  steer=(keys.l||touch.l?-1:0)+(keys.r||touch.r?1:0);braking=!!(keys.b||touch.b);
+  px+=steer*dt*2*sp;px-=dt*2*sp*s.curve*CENT;
+  speed+=braking?BRK*dt:ACC*dt;if(Math.abs(px)>1&&speed>OFFL)speed+=OFFD*dt;speed=Math.max(0,Math.min(MAXS,speed));px=Math.max(-2.2,Math.min(2.2,px));
+  if(Math.abs(px)>1&&speed>OFFL*.8)shake=Math.min(4,shake+dt*20);
+  // circulation
+  for(const c of cars){c.z=(c.z+c.sp*dt)%trackLen;const dz=((c.z-pos)%trackLen+trackLen)%trackLen;
+   if(dz<SEG*1.2&&dz>SEG*.2&&Math.abs(px-c.off)<.48&&speed>c.sp){speed=c.sp*.75;px+=px<c.off?-.25:.25;shake=12;bumpT=.3;gnoise(.25,.3,700);Vib.run(80,true)}}
+  const before=pos;pos=(pos+speed*dt)%trackLen;
+  if(pos<before){lap++;time+=35;if(!bestLap||lapT<bestLap){bestLap=lapT;store.set("app.turbo.lap",lapT);flash("Meilleur tour ! "+fmt(lapT))}else flash("Tour "+lap+" · +35 s");lapT=0;gsfx(880,.3,"triangle",.1,1320)}
+  const mid=trackLen/2;if(before<mid&&pos>=mid){time+=25;flash("Point de contrôle · +25 s");gsfx(1046,.25,"triangle",.1)}
+  time-=dt;lapT+=dt;score+=speed*dt/100;skyX+=s.curve*sp*dt*30;if(shake>0)shake=Math.max(0,shake-dt*30);if(bumpT>0)bumpT-=dt;
+  if(time<=0){time=0;over()}
+  engine(sp)};
+ let eng=null;const engine=sp=>{if(S.ring!=="sound"||!SND.ensure())return;const c=SND.ctx;if(!eng){const o=c.createOscillator(),gn=c.createGain(),f=c.createBiquadFilter();o.type="sawtooth";f.type="lowpass";f.frequency.value=700;gn.gain.value=0;o.connect(f);f.connect(gn);gn.connect(SND.master);o.start();eng={o,gn}}
+  eng.o.frequency.setTargetAtTime(55+sp*160+(sp>.5?Math.sin(performance.now()/40)*3:0),c.currentTime,.08);eng.gn.gain.setTargetAtTime(st==="play"?.035+sp*.03:0,c.currentTime,.1)};
+ const fmt=t=>{const m=Math.floor(t/60),s=t%60;return m+":"+(s<10?"0":"")+s.toFixed(2)};
+ const flash=t=>{msg=t;msgT=2};
+ const render=()=>{const W=X.W,H=X.H;g.save();if(shake)g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const sky=g.createLinearGradient(0,0,0,H*.6);sky.addColorStop(0,"#2a1b6e");sky.addColorStop(.6,"#ff6a5b");sky.addColorStop(1,"#ffc35b");g.fillStyle=sky;g.fillRect(-10,-10,W+20,H+20);
+  g.fillStyle="#ffe8a3";g.beginPath();g.arc(W*.7-skyX*.2%W,H*.3,H*.07,0,7);g.fill();
+  for(const [col,amp,yy,sp] of [["#5a3a8a",.09,.42,.4],["#3d2766",.06,.47,.7]]){g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=8){const v=(x+skyX*sp*10)/W;g.lineTo(x,H*yy-H*amp*(Math.sin(v*6.3)*.5+Math.sin(v*14.1+1)*.3+.6))}g.lineTo(W,H);g.fill()}
+  const base=seg(pos),bp=(pos%SEG)/SEG,camY=CAMH+ease(base.p1.y,base.p2.y,bp);let x=0,dx=-(base.curve*bp),maxY=H;
+  const list=[];
+  for(let n=0;n<DRAW;n++){const s=segs[(base.i+n)%segs.length],loop=s.i<base.i?trackLen:0;
+   s.p1.x=x-px*RW;s.p2.x=x+dx-px*RW;proj(s.p1,0,camY,pos-loop,W,H);proj(s.p2,0,camY,pos-loop,W,H);
+   x+=dx;dx+=s.curve;s.clip=maxY;list.push(s);
+   if(s.p1.s<=0||s.p2.Y>=s.p1.Y||s.p2.Y>=maxY)continue;
+   const p1=s.p1,p2=s.p2,r1=p1.Wd/6,r2=p2.Wd/6,dark=s.col;
+   g.fillStyle=dark?"#2f8f3a":"#36a043";g.fillRect(0,p2.Y,W,p1.Y-p2.Y+1);
+   poly(p1.X-p1.Wd-r1,p1.Y,p1.X-p1.Wd,p1.Y,p2.X-p2.Wd,p2.Y,p2.X-p2.Wd-r2,p2.Y,dark?"#e8e8e8":"#d6283a");poly(p1.X+p1.Wd+r1,p1.Y,p1.X+p1.Wd,p1.Y,p2.X+p2.Wd,p2.Y,p2.X+p2.Wd+r2,p2.Y,dark?"#e8e8e8":"#d6283a");
+   poly(p1.X-p1.Wd,p1.Y,p1.X+p1.Wd,p1.Y,p2.X+p2.Wd,p2.Y,p2.X-p2.Wd,p2.Y,s.start?"#fff":dark?"#55565c":"#5d5e64");
+   if(!dark){const l1=p1.Wd/40,l2=p2.Wd/40;for(let ln=1;ln<LANES;ln++){const lx1=p1.X-p1.Wd+p1.Wd*2/LANES*ln,lx2=p2.X-p2.Wd+p2.Wd*2/LANES*ln;poly(lx1-l1/2,p1.Y,lx1+l1/2,p1.Y,lx2+l2/2,p2.Y,lx2-l2/2,p2.Y,"#f2f2f2")}}
+   maxY=p1.Y}
+  for(let n=list.length-1;n>0;n--){const s=list[n];
+   s.sprites.forEach(sp=>{const sx=s.p1.X+s.p1.s*sp.off*RW*W/2,sy=s.p1.Y;drawSprite(sp.k,sx,sy,s.p1.Wd*.55,s.clip)});
+   if(s.cp)drawSprite("cp",s.p1.X,s.p1.Y,s.p1.Wd*.72,s.clip);
+   for(const c of cars){if(seg(c.z)!==s)continue;const sx=s.p1.X+s.p1.s*c.off*RW*W/2,w=s.p1.s*RW*W/2*.42;if(s.p1.Y>s.clip+2||w<2)continue;drawCar(sx,s.p1.Y,w,c.col,0,false)}}
+  if(st!=="menu")drawCar(W/2,H-H*.04+(bumpT>0?Math.random()*4:0)+(speed>0?Math.sin(performance.now()/60)*.8:0),W*.34,"#ff2d55",steer*(speed/MAXS),true);
+  g.restore();
+  if(st==="play"||st==="pause"){g.fillStyle="rgba(0,0,0,.35)";g.fillRect(0,0,W,58);g.fillStyle="#fff";g.textAlign="left";g.font="bold 12px sans-serif";g.fillText("TEMPS",14,20);g.fillText("TOUR "+lap,W*.36,20);g.textAlign="right";g.fillText("SCORE",W-14,20);
+   g.font="900 24px sans-serif";g.textAlign="left";g.fillStyle=time<10?"#ff4d4d":"#ffd43b";g.fillText(Math.ceil(time),14,46);g.fillStyle="#fff";g.font="bold 15px sans-serif";g.fillText(fmt(lapT),W*.36,44);g.textAlign="right";g.font="900 20px sans-serif";g.fillText(Math.floor(score).toLocaleString("fr-FR"),W-14,46);
+   g.textAlign="right";g.font="900 34px sans-serif";g.fillText(Math.round(speed/MAXS*280),W-16,H*.86);g.font="bold 12px sans-serif";g.fillText("km/h",W-16,H*.86+16);
+   if(msgT>0){msgT-=.016;g.globalAlpha=Math.min(1,msgT);g.textAlign="center";g.font="900 22px sans-serif";g.fillStyle="#fff";g.fillText(msg,W/2,H*.3);g.globalAlpha=1}}};
+ const loop=t=>{raf=requestAnimationFrame(loop);const dt=Math.min(.033,(t-(last||t))/1000);last=t;if(st==="play"){if(document.hidden||Lock.locked||App.current?.id!=="turbo")return pause();update(dt)}else{if(st==="menu"){speed=MAXS*.45;pos=(pos+speed*dt)%trackLen;px=Math.sin(t/1600)*.3}engine(0)}render()};
+ /* commandes tactiles : gauche / droite / frein */
+ const zone=(e,on)=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;return y>.8&&x>.38&&x<.62?"b":x<.5?"l":"r"};
+ const ptr=new Map();const sync=()=>{touch={l:false,r:false,b:false};ptr.forEach(z=>touch[z]=true)};
+ cv.addEventListener("pointerdown",e=>{if(st!=="play")return;e.preventDefault();ptr.set(e.pointerId,zone(e));sync();try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener("pointermove",e=>{if(ptr.has(e.pointerId)){ptr.set(e.pointerId,zone(e));sync()}});
+ ["pointerup","pointercancel"].forEach(v=>cv.addEventListener(v,e=>{ptr.delete(e.pointerId);sync()}));
+ const kd=e=>{const on=e.type==="keydown";if(e.key==="ArrowLeft")keys.l=on;else if(e.key==="ArrowRight")keys.r=on;else if(e.key==="ArrowDown"||e.key===" ")keys.b=on;else if(e.key==="Escape"&&on)st==="play"&&pause();else return;e.preventDefault()};addEventListener("keydown",kd);addEventListener("keyup",kd);
+ const start=()=>{SND.ensure();pos=0;speed=0;px=0;time=60;score=0;lap=1;lapT=0;st="play";last=0;ui.innerHTML=`<button class="nd-pz tap" data-a="pause">❚❚</button><div class="nt-pads"><span>◀</span><span>FREIN</span><span>▶</span></div>`;bind();flash("Partez !");gsfx(440,.2,"square",.08);setTimeout(()=>gsfx(880,.4,"square",.08),400)};
+ const over=()=>{st="over";const sc=Math.floor(score);const rec=sc>hi;if(rec){hi=sc;store.set("app.turbo.hi",sc)}gnoise(.6,.25,500);
+  ui.innerHTML=`<div class="nd-box"><div class="nd-t">${rec?"🏆 Nouveau record !":"Temps écoulé !"}</div><p>Score : <b>${sc.toLocaleString("fr-FR")}</b> · Tours : ${lap-1}</p><p>Record : ${hi.toLocaleString("fr-FR")}${bestLap?" · Meilleur tour : "+fmt(bestLap):""}</p><button class="nd-b pri tap" data-a="start">↻ Rejouer</button><button class="nd-b tap" data-a="menu">Menu</button></div>`;bind()};
+ const pause=()=>{if(st!=="play")return;st="pause";ptr.clear();sync();ui.innerHTML=`<div class="nd-box"><div class="nd-t">Pause</div><button class="nd-b pri tap" data-a="resume">▶ Reprendre</button><button class="nd-b tap" data-a="menu">Abandonner</button></div>`;bind()};
+ const menu=()=>{st="menu";ui.innerHTML=`<div class="nt-menu"><div class="nt-logo">NOVA <b>TURBO</b></div><p>🏆 Record : ${hi.toLocaleString("fr-FR")}${bestLap?" · Meilleur tour : "+fmt(bestLap):""}</p><button class="nd-b pri tap" data-a="start">▶ COURIR</button><p class="nd-h">Touchez à gauche ou à droite pour tourner · en bas au milieu pour freiner · évitez les voitures et restez sur la route · chaque point de contrôle donne du temps</p></div>`;bind()};
+ const bind=()=>$$("[data-a]",ui).forEach(b=>b.onclick=()=>({start,menu,pause,resume:()=>{st="play";last=0;ui.innerHTML=`<button class="nd-pz tap" data-a="pause">❚❚</button><div class="nt-pads"><span>◀</span><span>FREIN</span><span>▶</span></div>`;bind()}})[b.dataset.a]());
+ build();menu();raf=requestAnimationFrame(loop);
+ return{destroy(){cancelAnimationFrame(raf);X.ro.disconnect();removeEventListener("keydown",kd);removeEventListener("keyup",kd);if(eng){try{eng.o.stop()}catch(e){}eng=null}}}}};
+
+
+/* ==========================================================================
+   NOVA PHONE — V10 : vraies mises à jour sans serveur (console Nova Hub)
+   La console publie un index.html ; le téléphone le télécharge par la liaison
+   sécurisée, le vérifie (SHA-256), le garde dans le navigateur et redémarre dessus.
+   ========================================================================== */
+setTimeout(()=>{try{localStorage.setItem("nova.osTry","0")}catch(e){}},8000);
+const OSStore={open(){return new Promise((res,rej)=>{const r=indexedDB.open("novaphone-os",1);r.onupgradeneeded=()=>r.result.createObjectStore("v");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+ async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction("v","readwrite");t.objectStore("v").put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+const HubUpd={dl:null,
+ download(name,onp){return new Promise((res,rej)=>{if(!Hub.send({t:"upd-get",name}))return rej(new Error("hub"));
+  this.dl={name,parts:[],n:0,got:0,res,rej,onp,t:setTimeout(()=>{this.dl=null;rej(new Error("timeout"))},120000)}})},
+ async chunk(d){const D=this.dl;if(!D||d.name!==D.name)return;
+  if(d.t==="upd-chunk"){D.n=d.n;if(!D.parts[d.i]){D.parts[d.i]=d.d;D.got++}D.onp&&D.onp(D.got/D.n);return}
+  if(d.t==="upd-err"){clearTimeout(D.t);this.dl=null;return D.rej(new Error(d.reason||"refus"))}
+  if(d.t==="upd-end"){clearTimeout(D.t);this.dl=null;if(D.got!==D.n)return D.rej(new Error("incomplet"));const html=D.parts.join("");
+   const h=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(html))),b=>b.toString(16).padStart(2,"0")).join("");
+   if(h!==d.sha)return D.rej(new Error("fichier abîmé"));D.res(html)}}};
+const _hubDataV10=Hub.onData.bind(Hub);
+Hub.onData=async function(c,d,n){if(this.ok&&c===this.c&&d&&typeof d==="object"){
+  if(d.t==="latest"){NovaUpd.set(d.v||null);return}
+  if(d.t==="upd-chunk"||d.t==="upd-end"||d.t==="upd-err")return HubUpd.chunk(d)}
+ const r=await _hubDataV10(c,d,n);if(d&&d.t==="auth"&&this.ok)this.send({t:"upd-info"});return r};
+const isHub=()=>NovaNet.mode!=="server"&&typeof Hub!=="undefined"&&Hub.ok;
+const _needV10=NovaUpd.needed.bind(NovaUpd);
+NovaUpd.needed=function(){if(NovaNet.mode==="server")return _needV10();return!!(isHub()&&this.latest&&this.latest.name&&window.NOVA_BUILD&&this.latest.name!==window.NOVA_BUILD)};
+const _fetchV10=NovaUpd.fetch.bind(NovaUpd);
+NovaUpd.fetch=function(force){if(NovaNet.mode==="server")return _fetchV10(force);if(force)this.snooze=0;Hub.send({t:"upd-info"});return new Promise(r=>setTimeout(()=>r(this.latest),1500))};
+const _instV10=NovaUpd.install.bind(NovaUpd);
+NovaUpd.install=async function(){if(NovaNet.mode==="server")return _instV10();const v=this.latest;if(!v)return;clearInterval(this.cdT);const g=$("#nuG");
+ if(g){g.disabled=true;g.textContent="Téléchargement… 0 %"}let html;
+ try{html=await HubUpd.download(v.name,p=>{if(g)g.textContent="Téléchargement… "+Math.round(p*100)+" %"});if(!/<html/i.test(html.slice(0,4000)))throw new Error("fichier invalide");
+  try{localStorage.setItem("nova.osHtml",html)}catch(e){throw new Error("mémoire du navigateur pleine")}localStorage.setItem("nova.osTry","0");localStorage.setItem("nova.osUpd",JSON.stringify({name:v.name,ts:Date.now()}))}
+ catch(e){if(g){g.disabled=false;g.textContent="Installer maintenant"}return toast(e.message==="hub"?"Console Nova injoignable : réessayez quand elle est ouverte":"Échec du téléchargement ("+e.message+")")}
+ Hub.send({t:"upd-done",name:v.name});store.set("justUpdated",{name:v.name,from:window.NOVA_BUILD||""});this.hide();
+ if(RealCall.active())RealCall.hangup();Music.pause();Kb.close();App.close();Shade.close();
+ const b=document.createElement("div");b.id="boot";b.innerHTML=`<div class="bt-upd"><div class="bt-gear">⚙️</div><div style="font-size:16px">Installation de ${esc(v.name)}</div><div class="bt-pct">0 %</div><div class="bt-bar"><i></i></div><div class="bt-warn">Ne pas éteindre l'appareil · le téléphone va redémarrer</div></div>`;device.appendChild(b);
+ for(let p=0;p<=100;p+=Math.ceil(Math.random()*7)){$(".bt-pct",b).textContent=p+" %";$(".bt-bar i",b).style.width=p+"%";await sleep(140)}
+ $(".bt-pct",b).textContent="100 %";$(".bt-bar i",b).style.width="100%";await sleep(600);NovaNet.stop();b.innerHTML="";await sleep(500);location.reload()};
+/* Paramètres › Mise à jour logicielle : vraie version aussi avec la console */
+const _subV10=SysUpdate.sub,_renV10=SysUpdate.render;
+SysUpdate.sub=function(){if(isHub())return NovaUpd.needed()?"Mise à jour disponible : "+NovaUpd.latest.name:(window.NOVA_BUILD||"Nova OS");return _subV10.call(this)};
+SysUpdate.render=function(body){if(!isHub())return _renV10.call(this,body);this.body=body;
+ const draw=msg=>{if(!body.isConnected)return;const need=NovaUpd.needed();body.innerHTML=`<div class="card" style="text-align:center;padding:24px 16px"><div style="font-size:48px">${need?"⬇️":"✅"}</div><div class="lbl" style="font-weight:700;margin-top:8px">${esc(window.NOVA_BUILD||"Nova OS")}</div><div class="sub">${need?"Nouvelle version : "+esc(NovaUpd.latest.name):"Votre logiciel est à jour"}</div>${msg?`<div class="sub" style="margin-top:6px">${esc(msg)}</div>`:""}<button class="btn pri block tap" id="u9">${need?"Voir la mise à jour":"Rechercher les mises à jour"}</button></div><div class="sub" style="text-align:center">Les mises à jour sont publiées par l'administrateur depuis la console Nova.</div>`;
+  $("#u9",body).onclick=async()=>{if(NovaUpd.needed()){App.close();NovaUpd.snooze=0;setTimeout(()=>NovaUpd.check(),400);return}$("#u9",body).textContent="Recherche…";await NovaUpd.fetch(true);if(NovaUpd.needed()){App.close();setTimeout(()=>NovaUpd.check(),400)}else draw("Aucune nouvelle version")}};draw()};
+const _lifeSysV10=Life.sys;Life.sys=function(){if(isHub())return this.msg();return _lifeSysV10.call(this)};
 
 renderHome();renderStatus();N.render();
 Power.boot({first:true});
