@@ -198,6 +198,7 @@ h2{font-size:22px;margin-bottom:4px}.h2s{color:var(--sub);margin-bottom:20px}
    <button data-v="msg">📩 <span>Messages</span></button>
    <button data-v="alert">🚨 <span>Alertes d'urgence</span></button>
    <button data-v="upd">⬇️ <span>Mises à jour</span></button>
+   <button data-v="store">🛍️ <span>Nova Store</span></button>
    <button data-v="log">📜 <span>Journal</span></button>
   </nav>
   <main>
@@ -253,6 +254,17 @@ h2{font-size:22px;margin-bottom:4px}.h2s{color:var(--sub);margin-bottom:20px}
      <button class="btn pri" id="uPub" style="width:100%;margin-top:16px">⬆️ Publier la mise à jour</button>
     </div><div class="card"><h3>🗂️ Versions (dossier versions/)</h3><div id="uVers"></div><div class="empty" style="text-align:left;padding:12px 0 0">Une ancienne version est supprimée automatiquement dès que plus aucun téléphone ne l'utilise.</div></div></div>
    </section>
+   <section class="view" id="v-store">
+    <h2>Nova Store</h2><div class="h2s">Ajoutez vos propres applications : glissez leur index.html, elles apparaissent dans le Nova Store de tous les téléphones</div>
+    <div class="grid2"><div class="card"><h3 id="sTitle">➕ Nouvelle application</h3><input type="hidden" id="sId">
+     <div class="drop" id="sDrop"><b>Glissez l'index.html de l'application ici</b>ou touchez pour choisir le fichier<input type="file" id="sFile" accept=".html,text/html" hidden></div>
+     <label>Nom</label><input id="sName" maxlength="30" placeholder="Ex : Bulles">
+     <div class="net-row"><div style="flex:1"><label>Icône (un emoji)</label><input id="sIco" maxlength="4" value="🎮"></div><div style="flex:1"><label>Couleur</label><input id="sCol" type="color" value="#4f8bff" style="height:44px;padding:4px"></div></div>
+     <label>Catégorie</label><select id="sCat"><option>Jeux</option><option>Outils</option><option>Créativité</option><option>Musique</option><option>Divers</option></select>
+     <label>Description</label><textarea id="sDesc" maxlength="300" placeholder="Ce que fait l'application…"></textarea>
+     <button class="btn pri" id="sSave" style="width:100%;margin-top:16px">⬆️ Publier dans le Nova Store</button><button class="btn" id="sCancel" style="width:100%;margin-top:8px;display:none">Annuler la modification</button>
+    </div><div class="card"><h3>📦 Applications publiées</h3><div id="sList"></div></div></div>
+   </section>
    <section class="view" id="v-log">
     <h2>Journal</h2><div class="h2s">Inscriptions, connexions, messages, appels et actions admin (le contenu des messages n'est jamais affiché)</div>
     <div class="card"><div class="log" id="fLog"></div></div>
@@ -290,7 +302,7 @@ const RL={BASE:window.NOVA_NTFY||"https://ntfy.sh",T:"novaph-610a334f3668c6de",D
 const ENC={"salt": "OOJChz9SCirj8luBb3jAmA==", "iv": "ZV4XYlj93/9bT0aE", "ct": "0P+3W3VJwhAb5fElcbETKrKkHnix3D/btNkNHJvDXJ3NXeltniSzKpmmAl/flOjpwMRL7qVBgUJ1f7Lh/h6HZpHZq/CVWm5OSzsy6DEU/fB7q0y9PujU4v4pyxEjtKvm5++1NYcR7x954C85M+vgRM9L4BQpYNGMnv43xUoAFYf2sFaczM9cFpRTn9T5IV27McpxoWngoI18MQ==", "it": 400000};
 const PFX="novaos-fr1-",ID=PFX+"admin-hub";
 const ld=()=>{try{return JSON.parse(localStorage.getItem("novahub.data"))||{}}catch(e){return{}}};
-const D=Object.assign({devices:{},log:[],stats:{messages:0,calls:0},bigmsgs:[],support:{},pending:{},versions:[]},ld());
+const D=Object.assign({devices:{},log:[],stats:{messages:0,calls:0},bigmsgs:[],support:{},pending:{},versions:[],apps:[]},ld());
 let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem("novahub.data",JSON.stringify(D))}catch(e){}},300)};
 const FS={open(){return new Promise((res,rej)=>{const r=indexedDB.open("novahub-files",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
  async op(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction("f",mode);const q=fn(t.objectStore("f"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
@@ -306,7 +318,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
   this.key=await crypto.subtle.importKey("pkcs8",pk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   const k2=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(RL.DH.salt),iterations:RL.DH.it,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   this.dh=await crypto.subtle.importKey("pkcs8",await crypto.subtle.decrypt({name:"AES-GCM",iv:b(RL.DH.iv)},k2,b(RL.DH.ct)),{name:"ECDH",namedCurve:"P-256"},false,["deriveKey"]);
-  this.code=code;this.start();this.relay();setTimeout(()=>this.ensureChunks(),4000);this.publish("all",{hub:"open"}).catch(()=>{});return true}catch(e){return false}},
+  this.code=code;this.start();this.relay();setTimeout(()=>this.ensureChunks(),4000);if(D.apps.length)setTimeout(()=>this.pubStore().catch(()=>{}),2500);this.publish("all",{hub:"open"}).catch(()=>{});return true}catch(e){return false}},
  tp(x){return RL.T+"-"+x},
  relay(){if(this.res&&this.res.readyState!==2)return;const seen=new Set(D.rlIds||[]);const es=this.res=new EventSource(RL.BASE+"/"+this.tp("reg")+"/sse?since=12h");
   es.onopen=()=>{this.relayOk=true};es.onerror=()=>{this.relayOk=false;if(es.readyState===2){this.res=null;setTimeout(()=>this.relay(),10000)}};
@@ -320,6 +332,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
   if(!dv)return;
   if(m.k==="ack-big"){const x=D.bigmsgs.find(y=>y.id===m.id);if(x&&!(x.read||{})[num]){(x.read=x.read||{})[num]=t;journal("bigmsg",num+" a lu « "+x.title+" »",num)}}
   else if(m.k==="support-send"){const f=D.support[num]=D.support[num]||[];const id=String(m.rid||rid()),text=String(m.text||"").slice(0,2000);if(text&&!f.some(x=>x.id===id)){f.push({id,from:"phone",text,ts:t,read:false});this.emit({support:{type:"msg",num,id,from:"phone",text,ts:t}})}}
+  else if(m.k==="app-need"){if(now()-t<600)this.rechunkApp(String(m.id))}
   else if(m.k==="upd-need"){if(now()-t<600)this.reupload(String(m.name))}
   else if(m.k==="upd-done"){if(D.versions.some(v=>v.name===m.name)){dv.info.build=String(m.name);journal("update",num+" a installé « "+m.name+" »",num);this.cleanup()}}},
  async publish(to,ev,nid){if(!this.key)return false;const p=JSON.stringify({id:nid||rid(),ts:now(),to,ev});if(p.length>3600)return false;
@@ -346,7 +359,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     const x=D.devices[num]=dv||{created:now(),info:{},msgSent:0,calls:0};x.lastSeen=now();if(d.info&&typeof d.info==="object")x.info=Object.assign(x.info||{},d.info);
     journal(nouveau?"register":"online",nouveau?"Nouveau téléphone "+num+(x.info.owner&&x.info.owner.first?" ("+x.info.owner.first+")":""):num+" connecté",num);
     delete D.pending[num];
-    const lt=this.latest();if(lt)c.send({t:"latest",v:lt});D.bigmsgs.filter(m=>m.targets.includes(num)&&!(m.read||{})[num]).forEach(m=>c.send({t:"ev",ev:{admin:{type:"bigmsg",id:m.id,title:m.title,text:m.text,when:m.when,ts:m.ts}}}));save();break}
+    const lt=this.latest();if(lt)c.send({t:"latest",v:lt});if(D.apps.length)c.send({t:"ev",ev:{admin:{type:"store",apps:this.storeMeta()}},nid:rid()});D.bigmsgs.filter(m=>m.targets.includes(num)&&!(m.read||{})[num]).forEach(m=>c.send({t:"ev",ev:{admin:{type:"bigmsg",id:m.id,title:m.title,text:m.text,when:m.when,ts:m.ts}}}));save();break}
    case"st":try{c.send({t:"pong"})}catch(e){}if(dv){dv.lastSeen=now();if(d.info&&typeof d.info==="object")dv.info=Object.assign(dv.info||{},d.info);save()}break;
    case"ack-big":{const m=D.bigmsgs.find(x=>x.id===d.id);if(m){(m.read=m.read||{})[num]=now();journal("bigmsg",num+" a lu « "+m.title+" »",num)}break}
    case"support-send":{const f=D.support[num]=D.support[num]||[];const id=String(d.rid||rid());const text=String(d.text||"").slice(0,2000);if(!text)break;
@@ -370,6 +383,9 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
  async upload(html){const r=await fetch(RL.BASE+"/"+this.tp("upd"),{method:"PUT",headers:{"Filename":"nova-update.txt"},body:new Blob([html],{type:"text/plain"})});const jj=await r.json();if(!jj.attachment||!jj.attachment.url)throw new Error("relais");return jj.attachment.url},
  async reupload(name){const v=D.versions.find(x=>x.name===name);if(!v||(this._reup&&Date.now()-this._reup<60000&&v.url))return;this._reup=Date.now();const html=await FS.get("v:"+v.name);if(!html)return;
   try{v.url=await this.upload(html)}catch(e){}try{await this.pubChunks(v,html)}catch(e){}save();this.publish("all",{admin:{type:"update",name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch||null}}).catch(()=>{});journal("update","Fichier de « "+v.name+" » renvoyé sur le relais")},
+ storeMeta(){return D.apps.map(a=>({id:a.id,name:a.name,icon:a.icon,col:a.col,cat:a.cat,desc:a.desc,sha:a.sha,size:a.size,ver:a.ver,ch:a.ch||null}))},
+ pubStore(){return this.publish("all",{admin:{type:"store",apps:this.storeMeta()}})},
+ async rechunkApp(id){const a=D.apps.find(x=>x.id===id);if(!a||(a._rc&&Date.now()-a._rc<60000))return;a._rc=Date.now();const html=await FS.get("app:"+id);if(!html)return;try{await this.pubChunks(a,html);save();await this.pubStore();journal("admin","Application « "+a.name+" » remise sur le relais")}catch(e){}},
  latest(){const v=D.versions[D.versions.length-1];return v?{name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch||null}:null},
  async ensureChunks(force){const v=D.versions[D.versions.length-1];if(!v||this._chBusy)return;if(!force&&v.ch&&now()-(v.chAt||0)<11*3600)return;this._chBusy=1;
   try{const html=await FS.get("v:"+v.name);if(html){await this.pubChunks(v,html);this.publish("all",{admin:{type:"update",name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch}}).catch(()=>{});journal("update","Fichier de « "+v.name+" » remis sur le relais")}}catch(e){}this._chBusy=0},
@@ -393,7 +409,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     const known=new Set(D.versions.map(v=>v.name)),vs=[];
     [...new Set(devs.map(x=>x.build).filter(b=>b&&!known.has(b)))].forEach(b=>vs.push({name:b,kind:"facultative",notes:"",ts:0,phones:devs.filter(x=>x.build===b).map(x=>x.num)}));
     D.versions.forEach(v=>vs.push({name:v.name,kind:v.kind,notes:v.notes,ts:v.ts,phones:devs.filter(x=>x.build===v.name).map(x=>x.num)}));
-    return[200,{devices:devs,stats:D.stats,log:D.log.slice(-150).reverse(),versions:vs,latest:this.latest(),bigmsgs:D.bigmsgs.slice(-60).reverse(),support:sup,hub:{state:this.state,err:this.err,relay:!!this.relayOk,up:this.upProg||""},server:{ip:"GitHub Pages",port:"",time:now()}}]}
+    return[200,{apps:D.apps.map(a=>({id:a.id,name:a.name,icon:a.icon,col:a.col,cat:a.cat,desc:a.desc,size:a.size,ver:a.ver,ts:a.ts,ready:!!a.ch,phones:devs.filter(x=>(x.installed||[]).includes("c_"+a.id)).length})),devices:devs,stats:D.stats,log:D.log.slice(-150).reverse(),versions:vs,latest:this.latest(),bigmsgs:D.bigmsgs.slice(-60).reverse(),support:sup,hub:{state:this.state,err:this.err,relay:!!this.relayOk,up:this.upProg||""},server:{ip:"GitHub Pages",port:"",time:now()}}]}
    case"/api/admin/notify":{const nums=this.targets(j.to);const ev={admin:{type:"notify",title:String(j.title||"").slice(0,120),text:String(j.text||"").slice(0,600),app:String(j.app||"settings").slice(0,30)}};
     const n=this.diffuse(nums,ev,true,j.to==="all");journal("admin","Notification « "+ev.admin.title+" » → "+nums.length+" téléphone(s)");return[200,{ok:true,targets:nums.length,delivered:n}]}
    case"/api/admin/alert":{const nums=this.targets(j.to);const a={type:"alert",kind:String(j.kind||"test").slice(0,20),level:String(j.level||"extreme").slice(0,20),title:String(j.title||"").slice(0,120),text:String(j.text||"").slice(0,800),zone:String(j.zone||"").slice(0,120),countdown:+j.countdown||0,id:rid(),ts:now()};
@@ -421,6 +437,16 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
     try{v.url=await this.upload(html)}catch(e){}try{await this.pubChunks(v,html)}catch(e){}
     D.versions.push(v);save();const ev={admin:{type:"update",name:v.name,kind,notes,ts:v.ts,url:v.url||"",sha:v.sha,ch:v.ch||null}};this.diffuse(Object.keys(D.devices),ev,true,true);
     journal("update","Mise à jour « "+nom+" » publiée ("+kind+")");return[200,{ok:true,version:{name:v.name,kind,notes,ts:v.ts}}]}
+   case"/api/admin/app/save":{const fd=body;if(!(fd instanceof FormData))return[400,{reason:"Formulaire invalide"}];const id0=String(fd.get("id")||""),f=fd.get("file");
+    const name=String(fd.get("name")||"").trim().slice(0,30);if(!name)return[400,{reason:"Donnez un nom à l'application"}];
+    let a=id0?D.apps.find(x=>x.id===id0):null;if(id0&&!a)return[404,{reason:"Application introuvable"}];
+    let html=null;if(f&&f.size){html=await f.text();if(!/<html|<body|<script|<canvas/i.test(html.slice(0,20000)))return[400,{reason:"Ce fichier n'est pas une page HTML"}]}
+    if(!a&&!html)return[400,{reason:"Glissez l'index.html de l'application"}];
+    if(!a){a={id:"a"+rid().slice(0,8),ver:0,ts:now()};D.apps.push(a)}
+    Object.assign(a,{name,icon:String(fd.get("icon")||"📱").slice(0,4),col:/^#[0-9a-f]{6}$/i.test(fd.get("col"))?fd.get("col"):"#4f8bff",cat:String(fd.get("cat")||"Divers").slice(0,20),desc:String(fd.get("desc")||"").slice(0,300)});
+    if(html){await FS.put("app:"+a.id,html);a.sha=await sha(html);a.size=html.length;a.ver=(a.ver||0)+1;a.ts=now();a.ch=null;save();try{await this.pubChunks(a,html)}catch(e){}}
+    save();await this.pubStore();journal("admin",(id0?"Application modifiée : « ":"Application ajoutée au Nova Store : « ")+name+" »"+(html&&id0?" (nouvelle version)":""));return[200,{ok:true,id:a.id}]}
+   case"/api/admin/app/delete":{const id=String(j.id||"");const a=D.apps.find(x=>x.id===id);if(!a)return[404,{reason:"Application introuvable"}];D.apps=D.apps.filter(x=>x.id!==id);FS.del("app:"+id).catch(()=>{});save();await this.pubStore();journal("admin","Application retirée du Nova Store : « "+a.name+" »");return[200,{ok:true}]}
    case"/api/admin/version/delete":{const nom=String(j.name||""),L=this.latest();if(!D.versions.some(v=>v.name===nom))return[404,{reason:"Version introuvable"}];if(L&&L.name===nom&&D.versions.length===1&&Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Des téléphones utilisent encore cette version"}];
     if(Object.values(D.devices).some(d=>(d.info||{}).build===nom))return[400,{reason:"Des téléphones utilisent encore cette version"}];
     D.versions=D.versions.filter(v=>v.name!==nom);FS.del("v:"+nom).catch(()=>{});journal("update","Version « "+nom+" » supprimée par l'admin");save();return[200,{ok:true}]}}
@@ -477,7 +503,7 @@ function render(){const D=DATA.devices,on=D.filter(d=>d.online).length;
  $("#devs").innerHTML=F.map(d=>`<button class="dev" data-n="${d.num}"><div class="dh">${avatar(d)}<div class="tx"><b>${esc(name(d))}</b><small class="num">${fmtNum(d.num)}</small></div>${(DATA.support||{})[d.num]?`<span class="tag w">💬 ${DATA.support[d.num]}</span>`:""}</div>
   <div class="tags"><span class="tag ${d.online?"ok":"off"}">${d.online?"En ligne":"Vu "+ago(d.lastSeen)}</span>${d.battery!=null?`<span class="tag ${d.battery<=15?"w":""}">🔋 ${d.battery}%${d.charging?" ⚡":""}</span>`:""}${d.net&&d.net.cut?'<span class="tag w">📵 Sans réseau</span>':""}${d.net&&d.net.hs?'<span class="tag">📡 Point d\'accès</span>':""}<span class="tag">📦 ${esc(d.build||"?")}${DATA.latest&&d.build&&d.build!==DATA.latest.name?" ⏳":""}</span>${d.online&&d.app?`<span class="tag">📲 ${esc(d.app)}</span>`:""}${d.secure===false?'<span class="tag w">🔇 micro bloqué</span>':""}${d.pending?`<span class="tag w">✉️ ${d.pending} en attente</span>`:""}</div></button>`).join("")||'<div class="empty">Aucun téléphone</div>';
  $$("[data-n]").forEach(b=>b.onclick=()=>openDev(b.dataset.n));
- fillPick("#nPick");fillPick("#aPick");fillPick("#mPick");renderMsgs();renderVers();if(openNum)renderDrawer(true)}
+ fillPick("#nPick");fillPick("#aPick");fillPick("#mPick");renderMsgs();renderVers();renderApps();if(openNum)renderDrawer(true)}
 $("#q").oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
 $$("#flt button").forEach(b=>b.onclick=()=>{flt=b.dataset.f;$$("#flt button").forEach(x=>x.classList.toggle("on",x===b));render()});
 
@@ -646,6 +672,22 @@ const ACall={pc:null,num:null,cid:null,stream:null,state:"",pend:[],to:null,time
  stopMedia(){if(this.stream)this.stream.getTracks().forEach(t=>t.stop());this.stream=null},
  end(why,notify){if(!this.state)return;if(notify&&this.pc)this.sig({t:"rtc-hangup",cid:this.cid});clearTimeout(this.to);clearInterval(this.timer);clearInterval(this.ringT);
   try{this.pc&&this.pc.close()}catch(e){}this.pc=null;this.stopMedia();this.state="";$("#caA").srcObject=null;$("#acall").classList.remove("ring");$("#caS").textContent=why;setTimeout(()=>{if(!this.state)$("#acall").classList.remove("on")},2200)}};
+
+/* ---------- Nova Store ---------- */
+let sFile=null;
+function sSet(f){if(!f)return;if(!/\.html?$/i.test(f.name))return toast("Choisissez un fichier .html");sFile=f;const d=$("#sDrop");d.classList.add("ok");d.innerHTML=`<b>✅ ${esc(f.name)}</b>${(f.size/1024).toFixed(0)} Ko · touchez pour changer<input type="file" id="sFile" accept=".html,text/html" hidden>`;$("#sFile").onchange=e=>sSet(e.target.files[0])}
+function sReset(){sFile=null;$("#sId").value="";$("#sName").value="";$("#sDesc").value="";$("#sIco").value="🎮";$("#sCol").value="#4f8bff";$("#sTitle").textContent="➕ Nouvelle application";$("#sSave").textContent="⬆️ Publier dans le Nova Store";$("#sCancel").style.display="none";
+ const d=$("#sDrop");d.classList.remove("ok");d.innerHTML="<b>Glissez l'index.html de l'application ici</b>ou touchez pour choisir le fichier<input type=\"file\" id=\"sFile\" accept=\".html,text/html\" hidden>";$("#sFile").onchange=e=>sSet(e.target.files[0])}
+$("#sDrop").onclick=e=>{if(e.target.id!=="sFile")$("#sFile").click()};$("#sFile").onchange=e=>sSet(e.target.files[0]);
+["dragenter","dragover"].forEach(ev=>$("#sDrop").addEventListener(ev,e=>{e.preventDefault();$("#sDrop").classList.add("over")}));["dragleave","drop"].forEach(ev=>$("#sDrop").addEventListener(ev,e=>{e.preventDefault();$("#sDrop").classList.remove("over")}));
+$("#sDrop").addEventListener("drop",e=>sSet(e.dataTransfer.files[0]));$("#sCancel").onclick=sReset;
+$("#sSave").onclick=async()=>{const fd=new FormData();fd.append("id",$("#sId").value);if(sFile)fd.append("file",sFile);fd.append("name",$("#sName").value);fd.append("icon",$("#sIco").value||"📱");fd.append("col",$("#sCol").value);fd.append("cat",$("#sCat").value);fd.append("desc",$("#sDesc").value);
+ const b=$("#sSave");b.disabled=true;b.textContent="Publication… (envoi du fichier aux téléphones)";
+ try{const r=await fetch("/api/admin/app/save",{method:"POST",headers:{"X-Nova-Admin":CODE},body:fd});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.reason||r.status);toast("Application publiée dans le Nova Store ✓");sReset();refresh()}catch(e){toast("Erreur : "+e.message)}b.disabled=false;if(!$("#sId").value)b.textContent="⬆️ Publier dans le Nova Store";else b.textContent="💾 Enregistrer les modifications"};
+function renderApps(){const A=DATA.apps||[];$("#sList").innerHTML=A.map(a=>`<div class="ver"><div class="vi" style="background:${esc(a.col)}">${esc(a.icon)}</div><div class="tx"><b>${esc(a.name)}</b> <span class="tag">${esc(a.cat)}</span>${a.ready?"":' <span class="tag w">envoi…</span>'}<small>Version ${a.ver} · ${Math.max(1,Math.round((a.size||0)/1024))} Ko · installée sur ${a.phones} téléphone(s)</small><small>${esc(a.desc||"")}</small></div><button class="btn" data-ed="${esc(a.id)}">✏️</button><button class="btn red" data-rm="${esc(a.id)}">🗑️</button></div>`).join("")||'<div class="empty">Aucune application pour l\'instant</div>';
+ $$("[data-ed]").forEach(b=>b.onclick=()=>{const a=A.find(x=>x.id===b.dataset.ed);if(!a)return;sReset();$("#sId").value=a.id;$("#sName").value=a.name;$("#sIco").value=a.icon;$("#sCol").value=a.col;$("#sCat").value=a.cat;$("#sDesc").value=a.desc||"";$("#sTitle").textContent="✏️ Modifier « "+a.name+" »";$("#sSave").textContent="💾 Enregistrer les modifications";$("#sCancel").style.display="block";
+  $("#sDrop").innerHTML="<b>Glissez un nouvel index.html (facultatif)</b>pour mettre à jour l'application sur les téléphones<input type=\"file\" id=\"sFile\" accept=\".html,text/html\" hidden>";$("#sFile").onchange=e=>sSet(e.target.files[0]);scrollTo(0,0)});
+ $$("[data-rm]").forEach(b=>b.onclick=async()=>{const a=A.find(x=>x.id===b.dataset.rm);if(!a||!await confirmBox("Retirer « "+a.name+" » ?","Elle disparaîtra du Nova Store et des téléphones.","Retirer"))return;try{await api("/api/admin/app/delete",{id:a.id});toast("Application retirée");refresh()}catch(e){toast("Erreur : "+e.message)}})}
 
 /* ---------- démarrage ---------- */
 if(CODE)start();

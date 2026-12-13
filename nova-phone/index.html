@@ -3,7 +3,7 @@
 <head>
 <script>
 /* Nova OS : si la console a installé une version plus récente, on démarre dessus */
-window.NOVA_FILE={name:"Nova 1.1",ts:1797177879705};
+window.NOVA_FILE={name:"Nova 1.2",ts:1797179807780};
 (function(){try{if(window.NOVA_BUILD)return;var m=JSON.parse(localStorage.getItem("nova.osUpd")||"null"),h=localStorage.getItem("nova.osHtml"),k=+(localStorage.getItem("nova.osTry")||0);
  if(location.hash==="#reset-os"||!m||!m.ts||m.ts<=window.NOVA_FILE.ts||!h||h.indexOf("<head>")<0||k>=3){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
  localStorage.setItem("nova.osTry",k+1);
@@ -1121,6 +1121,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 
 
 #boot::after{content:var(--nova-ver,"Nova OS");position:absolute;top:calc(var(--sbH,24px) + 14px);right:18px;font:700 15px/1 system-ui,sans-serif;letter-spacing:1px;color:rgba(255,255,255,.75);padding:6px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);animation:fadeIn 1s}
+
+/* ================= V13 : APPLICATIONS DU NOVA STORE ================= */
+.capp{flex:1;position:relative;background:#000;display:flex}.capp-f{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.capp-l{margin:auto;text-align:center;color:#fff;opacity:.85;font-size:14px;padding:20px}.capp-sp{width:36px;height:36px;margin:0 auto 14px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -4312,6 +4317,40 @@ const _infoV12=NovaSrv.info.bind(NovaSrv);
 NovaSrv.info=function(){return Object.assign(_infoV12(),{net:{cut:NetUI.cut(),until:S.netCut?S.netCut.until:0,via:NetUI.join&&NetUI.join.ok?NetUI.join.name:"",hs:!!(S.hs&&S.hs.on),clients:Object.keys(NetUI.host.clients).length}})};
 /* tuile « Point d'accès » du volet */
 {const t=TILES.find(x=>x.n==="Point d'accès");if(t){t.on=()=>!!(S.hs&&S.hs.on)&&!S.airplane;t.a=function(){NetUI.hostOn(!(S.hs&&S.hs.on))}}}
+
+/* ==========================================================================
+   NOVA PHONE — V13 : applications publiées depuis la console (Nova Store)
+   ========================================================================== */
+OSStore.get=async function(k){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction("v","readonly");const q=t.objectStore("v").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})};
+OSStore.del=async function(k){const d=await this.open();return new Promise(res=>{const t=d.transaction("v","readwrite");t.objectStore("v").delete(k);t.oncomplete=()=>res()})};
+const darker=h=>{const n=parseInt(h.slice(1),16);const f=v=>Math.max(0,Math.round(v*.55)).toString(16).padStart(2,"0");return"#"+f(n>>16)+f((n>>8)&255)+f(n&255)};
+const CStore={cat:store.get("cstore",[]),busy:{},
+ apply(apps){if(!Array.isArray(apps))return;this.cat=apps.filter(a=>a&&/^a[0-9a-z]{1,12}$/.test(a.id));store.set("cstore",this.cat);this.sync(true)},
+ sync(live){const ids=new Set(this.cat.map(a=>"c_"+a.id));
+  Object.keys(STORE_APPS).filter(k=>k.startsWith("c_")&&!ids.has(k)).forEach(k=>{delete STORE_APPS[k];delete APPS[k];if(S.installed.includes(k)){if(App.current&&App.current.id===k)App.close();S.installed=S.installed.filter(x=>x!==k);saveS();OSStore.del("app:"+k.slice(2)).catch(()=>{})}});
+  this.cat.forEach(a=>{const id="c_"+a.id,col=/^#[0-9a-f]{6}$/i.test(a.col)?a.col:"#4f8bff",ic=esc(String(a.icon||"📱"));
+   STORE_APPS[id]={name:String(a.name).slice(0,30),cat:a.cat||"Divers",size:Math.max(.1,Math.round((a.size||0)/1e5)/10),rate:5,dl:"Nova",bg:`linear-gradient(145deg,${col},${darker(col)})`,
+    svg:`<svg viewBox="0 0 24 24"><text x="12" y="17.5" text-anchor="middle" font-size="14">${ic}</text></svg>`,desc:String(a.desc||"Application publiée par l'administrateur Nova.")};
+   ICON_DEF[id]=[col,darker(col),`<text x="30" y="41" text-anchor="middle" font-size="30">${ic}</text>`];APPS[id]=this.def(a.id);
+   if(live&&S.installed.includes(id)){const m=store.get("capp."+a.id,null);if(!m||m.sha!==a.sha)this.fetch(a).then(()=>N.push({app:id,title:a.name+" a été mise à jour",text:"Version "+a.ver+" installée.",open:id})).catch(()=>{})}});
+  try{renderHome()}catch(e){}if(App.current&&App.current.id==="store")App.open("store")},
+ async fetch(a,onp){if(this.busy[a.id])return this.busy[a.id];return this.busy[a.id]=(async()=>{try{let html,last="";
+   for(let k=0;k<3;k++){const cur=this.cat.find(x=>x.id===a.id)||a;if(cur.ch){try{html=await HubUpd.getChunks(cur,onp);break}catch(e){last=e.message}}
+    Relay.toAdmin({k:"app-need",id:a.id}).catch(()=>{});const old=JSON.stringify(cur.ch);for(let i=0;i<40;i++){await sleep(1500);const n=this.cat.find(x=>x.id===a.id);if(n&&JSON.stringify(n.ch)!==old)break}}
+   if(!html)throw new Error(last||"fichier introuvable");await OSStore.put("app:"+a.id,html);store.set("capp."+a.id,{sha:a.sha,ver:a.ver});return html}finally{delete this.busy[a.id]}})()},
+ def(aid){return{full:true,nohead:true,dark:true,render(body){body.innerHTML=`<div class="capp"><div class="capp-l"><div class="capp-sp"></div><div id="cappT">Ouverture…</div></div></div>`;const box=$(".capp",body);let fr=null,dead=false;
+   (async()=>{let html=await OSStore.get("app:"+aid).catch(()=>null);const a=CStore.cat.find(x=>x.id===aid);
+    if(!html&&a){$("#cappT",box).textContent="Téléchargement de l'application…";try{html=await CStore.fetch(a,p=>{const t=$("#cappT",box);if(t)t.textContent="Téléchargement… "+Math.round(p*100)+" %"})}catch(e){$("#cappT",box).textContent="Impossible de télécharger l'application : "+e.message;return}}
+    if(dead||!html)return;fr=document.createElement("iframe");fr.className="capp-f";fr.setAttribute("sandbox","allow-scripts allow-same-origin allow-pointer-lock allow-modals allow-forms allow-popups allow-downloads");
+    fr.setAttribute("allow","fullscreen; autoplay; gamepad; accelerometer; gyroscope; camera; microphone; geolocation");fr.srcdoc=html;box.innerHTML="";box.appendChild(fr)})();
+   return{destroy(){dead=true;if(fr){fr.srcdoc="";fr.remove()}}}}}}};
+CStore.sync(false);
+const _hRxV13=AdminRx.handle.bind(AdminRx);AdminRx.handle=function(a){if(a&&a.type==="store")return CStore.apply(a.apps);return _hRxV13(a)};
+/* installation depuis le Store : téléchargement réel du fichier */
+const _instV13=Store.install.bind(Store);
+Store.install=function(id){if(!String(id).startsWith("c_"))return _instV13(id);const a=CStore.cat.find(x=>"c_"+x.id===id);if(!a)return;
+ if(typeof NetUI!=="undefined"&&!NetUI.has())return dialog("Pas de connexion","Connectez-vous à un réseau pour télécharger des applications.",[{l:"OK"}]);
+ _instV13(id);CStore.fetch(a).catch(e=>{toast("Échec du téléchargement de "+a.name+" : "+e.message);setTimeout(()=>{if(S.installed.includes(id)){S.installed=S.installed.filter(x=>x!==id);saveS();renderHome()}},1500)})};
 
 document.documentElement.style.setProperty("--nova-ver",JSON.stringify(String(window.NOVA_BUILD||"Nova OS")));
 renderHome();renderStatus();N.render();
