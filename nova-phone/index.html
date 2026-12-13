@@ -3,7 +3,7 @@
 <head>
 <script>
 /* Nova OS : si la console a installé une version plus récente, on démarre dessus */
-window.NOVA_FILE={name:"Nova 1.6",ts:1797177815507};
+window.NOVA_FILE={name:"Nova 1.1",ts:1797177879705};
 (function(){try{if(window.NOVA_BUILD)return;var m=JSON.parse(localStorage.getItem("nova.osUpd")||"null"),h=localStorage.getItem("nova.osHtml"),k=+(localStorage.getItem("nova.osTry")||0);
  if(location.hash==="#reset-os"||!m||!m.ts||m.ts<=window.NOVA_FILE.ts||!h||h.indexOf("<head>")<0||k>=3){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
  localStorage.setItem("nova.osTry",k+1);
@@ -1119,6 +1119,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #netui input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.3));background:var(--card2,rgba(127,127,127,.1));color:inherit;font:inherit}
 #netui .hs-pw input{width:auto}
 
+
+#boot::after{content:"1.1";position:absolute;top:calc(var(--sbH,24px) + 14px);right:18px;font:700 15px/1 system-ui,sans-serif;letter-spacing:1px;color:rgba(255,255,255,.75);padding:6px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);animation:fadeIn 1s}
 </style>
 </head>
 <body>
