@@ -1120,7 +1120,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #netui .hs-pw input{width:auto}
 
 
-#boot::after{content:"1.1";position:absolute;top:calc(var(--sbH,24px) + 14px);right:18px;font:700 15px/1 system-ui,sans-serif;letter-spacing:1px;color:rgba(255,255,255,.75);padding:6px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);animation:fadeIn 1s}
+#boot::after{content:var(--nova-ver,"Nova OS");position:absolute;top:calc(var(--sbH,24px) + 14px);right:18px;font:700 15px/1 system-ui,sans-serif;letter-spacing:1px;color:rgba(255,255,255,.75);padding:6px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);animation:fadeIn 1s}
 </style>
 </head>
 <body>
@@ -4313,6 +4313,7 @@ NovaSrv.info=function(){return Object.assign(_infoV12(),{net:{cut:NetUI.cut(),un
 /* tuile « Point d'accès » du volet */
 {const t=TILES.find(x=>x.n==="Point d'accès");if(t){t.on=()=>!!(S.hs&&S.hs.on)&&!S.airplane;t.a=function(){NetUI.hostOn(!(S.hs&&S.hs.on))}}}
 
+document.documentElement.style.setProperty("--nova-ver",JSON.stringify(String(window.NOVA_BUILD||"Nova OS")));
 renderHome();renderStatus();N.render();
 Power.boot({first:true});
 
