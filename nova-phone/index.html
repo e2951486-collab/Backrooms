@@ -3,7 +3,7 @@
 <head>
 <script>
 /* Nova OS : si la console a installé une version plus récente, on démarre dessus */
-window.NOVA_FILE={name:"Nova 1.4",ts:1797170661557};
+window.NOVA_FILE={name:"Nova 1.4",ts:1797171492087};
 (function(){try{if(window.NOVA_BUILD)return;var m=JSON.parse(localStorage.getItem("nova.osUpd")||"null"),h=localStorage.getItem("nova.osHtml"),k=+(localStorage.getItem("nova.osTry")||0);
  if(location.hash==="#reset-os"||!m||!m.ts||m.ts<=window.NOVA_FILE.ts||!h||h.indexOf("<head>")<0||k>=3){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
  localStorage.setItem("nova.osTry",k+1);
@@ -3048,7 +3048,7 @@ const Perms={st:{},
 /* ======================= RÉSEAU NOVA (pair à pair) ======================= */
 const NovaNet={peer:null,state:"off",conns:{},wait:{},retryT:null,PFX:"novaos-fr1-",
  id(n){return this.PFX+digitsOf(n)},
- cfg(){return Object.assign({debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]}},window.NOVA_PEER_CFG||{})},
+ cfg(){return Object.assign({debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}]}},window.NOVA_PEER_CFG||{})},
  label(){return{online:"Connecté",connecting:"Connexion…",offline:"Hors ligne",conflict:"Numéro déjà ouvert ailleurs",unavailable:"Indisponible",off:"Arrêté"}[this.state]||this.state},
  gen(){return "09"+String(Math.floor(Math.random()*1e8)).padStart(8,"0")},
  /* essaie d'ouvrir le réseau avec ce numéro ; résout "ok" | "taken" | "offline" */
@@ -3844,7 +3844,7 @@ const Hub={ID:NovaNet.PFX+"admin-hub",PUB:{"kty": "EC", "crv": "P-256", "x": "IO
  async pubKey(){return this.key||(this.key=await crypto.subtle.importKey("jwk",this.PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]))},
  tick(){if(!this.active()){if(this.c&&!this.active()){try{this.c.close()}catch(e){}this.c=null;this.ok=false}return}
   if(this.c&&this.c.open){if(this.ok&&Date.now()-this.last>20000)this.beat();return}
-  if(Date.now()<this.next)return;this.tries++;this.next=Date.now()+Math.min(60000,8000*this.tries);
+  if(Date.now()<this.next)return;this.tries++;this.next=Date.now()+Math.min(15000,4000+2000*this.tries);
   let c;try{c=NovaNet.peer.connect(this.ID,{reliable:true})}catch(e){return}if(!c)return;
   const n=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
   this.c=c;this.ok=false;
@@ -3855,7 +3855,7 @@ const Hub={ID:NovaNet.PFX+"admin-hub",PUB:{"kty": "EC", "crv": "P-256", "x": "IO
   if(d.t==="auth"){const sig=Uint8Array.from(atob(String(d.sig||"")),ch=>ch.charCodeAt(0));
    const ok=await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},await this.pubKey(),sig,new TextEncoder().encode("nova-hub:"+n+":"+S.myNum));
    if(!ok){try{c.close()}catch(e){}this.c=null;return}
-   this.ok=true;this.tries=0;this.send({t:"hi",info:NovaSrv.info()});this.last=Date.now();BigMsg.flush();this.flushSupport();return}
+   this.ok=true;this.tries=0;if(!this.said){this.said=1;toast("Relié à la console Nova ✓")}this.send({t:"hi",info:NovaSrv.info()});this.last=Date.now();BigMsg.flush();this.flushSupport();return}
   if(!this.ok)return;
   if(d.t==="ev"&&d.ev){const ev=d.ev;if(ev.admin)return AdminRx.handle(ev.admin);if(ev.from==="support")return NovaSrv.onEvent(ev);return}
   if(d.t==="ok"&&d.rid)Msg.update&&this.markSupport(d.rid,"delivered")},

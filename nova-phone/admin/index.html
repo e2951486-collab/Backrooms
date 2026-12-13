@@ -303,7 +303,7 @@ const H={peer:null,state:"off",key:null,code:null,conns:{},subs:new Set(),err:""
   const pk=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(ENC.iv)},k,b(ENC.ct));
   this.key=await crypto.subtle.importKey("pkcs8",pk,{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);this.code=code;this.start();return true}catch(e){return false}},
  start(){if(this.peer&&!this.peer.destroyed)return;this.state="connecting";
-  const p=this.peer=new Peer(ID,Object.assign({debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]}},window.NOVA_PEER_CFG||{}));
+  const p=this.peer=new Peer(ID,Object.assign({debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}]}},window.NOVA_PEER_CFG||{}));
   p.on("open",()=>{this.state="online";this.err=""});
   p.on("connection",c=>this.bind(c));
   p.on("disconnected",()=>{if(p.destroyed)return;this.state="connecting";setTimeout(()=>{try{if(!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},2500)});
@@ -568,7 +568,7 @@ const Sup={num:null,msgs:[],typing:0,lastTy:0,
 
 /* ---------- appel depuis la console (le téléphone voit « Nova OS — Support ») ---------- */
 const ACall={pc:null,num:null,cid:null,stream:null,state:"",pend:[],to:null,timer:null,t0:0,
- ICE:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}],
+ ICE:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}],
  async start(d){if(this.state)return toast("Un appel est déjà en cours");if(!d.online)return toast("Téléphone hors ligne : impossible d'appeler");
   this.num=d.num;this.cid="sup-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);this.state="ringing";this.pend=[];this.ui(d,"Appel en cours…");
   try{this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast("Micro du PC inaccessible : le téléphone ne vous entendra pas");this.stream=this.silent()}
