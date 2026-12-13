@@ -2,10 +2,11 @@
 <html lang="fr">
 <head>
 <script>
-/* Nova OS : si la console a installé une version plus récente, on démarre dessus */
-window.NOVA_FILE={name:"Nova 1.3",ts:1797180354039};
+/* Nova OS : si la console a installé une version PLUS RÉCENTE que ce fichier, on démarre dessus */
+window.NOVA_FILE={name:"Nova 1.4",ts:1797180910832};
 (function(){try{if(window.NOVA_BUILD)return;var m=JSON.parse(localStorage.getItem("nova.osUpd")||"null"),h=localStorage.getItem("nova.osHtml"),k=+(localStorage.getItem("nova.osTry")||0);
- if(location.hash==="#reset-os"||!m||!m.ts||m.ts<=window.NOVA_FILE.ts||!h||h.indexOf("<head>")<0||k>=3){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
+ var f=h&&h.match(/NOVA_FILE=\{name:"[^"]*",ts:(\d+)\}/),fts=f?+f[1]:0;
+ if(location.hash==="#reset-os"||!m||!h||h.indexOf("<head>")<0||k>=3||fts<=window.NOVA_FILE.ts){["nova.osUpd","nova.osHtml","nova.osTry"].forEach(function(x){localStorage.removeItem(x)});window.NOVA_BUILD=window.NOVA_FILE.name;return}
  localStorage.setItem("nova.osTry",k+1);
  document.write(h.replace("<head>","<head><script>window.NOVA_BUILD="+JSON.stringify(m.name)+";window.NOVA_STORED=1;<\/script>")+'<plaintext style="display:none">')}catch(e){}})();
 </script>
@@ -4117,6 +4118,7 @@ const _instV10=NovaUpd.install.bind(NovaUpd);
 NovaUpd.install=async function(){if(NovaNet.mode==="server")return _instV10();const v=this.latest;if(!v)return;clearInterval(this.cdT);const g=$("#nuG");
  if(g){g.disabled=true;g.textContent="Téléchargement… 0 %"}let html;
  try{html=await HubUpd.download(v.name,p=>{if(g)g.textContent="Téléchargement… "+Math.round(p*100)+" %"});if(!/<html/i.test(html.slice(0,4000)))throw new Error("fichier invalide");
+  {const f=html.match(/NOVA_FILE=\{name:"[^"]*",ts:(\d+)\}/);if(!f||+f[1]<=window.NOVA_FILE.ts){const ig=store.get("updIgnore",[]);ig.push(v.name);store.set("updIgnore",ig);this.hide();toast("Mise à jour ignorée : elle est plus ancienne que la version installée");return}}
   try{localStorage.setItem("nova.osHtml",html)}catch(e){throw new Error("mémoire du navigateur pleine")}localStorage.setItem("nova.osTry","0");localStorage.setItem("nova.osUpd",JSON.stringify({name:v.name,ts:Date.now()}))}
  catch(e){if(g){g.disabled=false;g.textContent="Réessayer l'installation"}const c=$("#nuC");if(c)c.textContent="Échec : "+(e.message==="hub"?"console Nova injoignable":e.message);return toast("Échec du téléchargement : "+(e.message==="hub"?"console Nova injoignable":e.message))}
  Hub.send({t:"upd-done",name:v.name});store.set("justUpdated",{name:v.name,from:window.NOVA_BUILD||""});this.hide();
@@ -4210,7 +4212,8 @@ HubUpd.download=async function(name,onp){let last="";
   for(let i=0;i<40;i++){await sleep(1500);const n=NovaUpd.latest;if(n&&JSON.stringify([n.url,n.ch])!==old)break}}
  throw new Error((last||"fichier introuvable")+" · ouvrez la console Nova puis réessayez")};
 const _isHubV11=isHub;
-NovaUpd.needed=function(){if(NovaNet.mode==="server")return _needV10();return!!(Relay.on()&&this.latest&&this.latest.name&&window.NOVA_BUILD&&this.latest.name!==window.NOVA_BUILD)};
+NovaUpd.needed=function(){if(NovaNet.mode==="server")return _needV10();const v=this.latest;if(!v||!v.name||!window.NOVA_BUILD||v.name===window.NOVA_BUILD)return false;
+ if(store.get("updIgnore",[]).includes(v.name))return false;if(window.NOVA_FILE&&v.ts&&v.ts*1000<window.NOVA_FILE.ts)return false;return Relay.on()||(typeof Hub!=="undefined"&&Hub.ok)};
 const _sendHubV11=Hub.send.bind(Hub);
 Hub.send=function(o){const r=_sendHubV11(o);if(!r&&o&&o.t==="upd-done")Relay.toAdmin({k:"upd-done",name:o.name}).catch(()=>{});return r};
 
